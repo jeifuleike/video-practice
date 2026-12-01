@@ -1,0 +1,354 @@
+{
+  "schemaVersion": "1.0",
+  "window": {
+    "from": "2023-10-01",
+    "to": "2026-12-01"
+  },
+  "asOf": "2026-12-01",
+  "notes": "每条记录对应单一公开披露动作。公告未写金额或具体成交日期时保留“未披露”或原词，不事后补写未披露信息。",
+  "events": [
+    {
+      "id": "evt-20231011-banks",
+      "chapter": "ch1",
+      "entity": "中央汇金投资有限责任公司",
+      "shortEntity": "中央汇金",
+      "instrument": "四大国有银行 A 股股份（工商银行、农业银行、中国银行、建设银行）",
+      "status": "executed",
+      "statusLabel": "已执行（另附未来 6 个月继续增持计划）",
+      "actionPeriod": "2023-10-11 当日",
+      "disclosureDate": "2023-10-11",
+      "disclosureTime": "2023-10-11 晚间（盘后）",
+      "sessionTiming": "after_close",
+      "disclosedQuantity": {
+        "ICBC_601398": {
+          "shares": 27611989,
+          "unit": "股",
+          "filingNo": "临2023-027号"
+        },
+        "ABC_601288": {
+          "shares": 37272200,
+          "unit": "股",
+          "filingNo": "临2023-038号"
+        },
+        "BOC_601988": {
+          "shares": 24887900,
+          "unit": "股",
+          "filingNo": "临2023-048号"
+        },
+        "CCB_601939": {
+          "shares": 18379960,
+          "unit": "股",
+          "filingNo": "临2023-036号"
+        }
+      },
+      "disclosedAmount": "未披露",
+      "quote": "汇金公司于2023年10月11日通过上海证券交易所交易系统增持本行A股股份……拟在未来6个月内（自本次增持之日起算）以自身名义继续在二级市场增持本行股份。",
+      "keyTerms": [
+        "2023年10月11日",
+        "本行A股",
+        "27,611,989股",
+        "37,272,200股",
+        "24,887,900股",
+        "18,379,960股"
+      ],
+      "sources": [
+        {
+          "label": "工商银行临2023-027号公告",
+          "url": "https://v.icbc.com.cn/userfiles/resources/icbcltd/download/2023/AnnounceA20231011.pdf"
+        },
+        {
+          "label": "农业银行临2023-038号公告",
+          "url": "https://www.abchina.com/cn/AboutABC/investor_relations/announcements/a-announcement/202310/P020231011704292513718.pdf"
+        },
+        {
+          "label": "中国银行临2023-048号公告",
+          "url": "https://pic.bankofchina.com/bocappd/report/202310/P020231011717683124541.pdf"
+        },
+        {
+          "label": "建设银行临2023-036号公告",
+          "url": "https://static.cninfo.com.cn/finalpage/2023-10-12/1218014734.PDF"
+        }
+      ],
+      "marketContext": "四家银行分别披露精确增持股数与增持前后持股比例；未在公告原文中披露成交金额。"
+    },
+    {
+      "id": "evt-20231023-huijin-etf",
+      "chapter": "ch1",
+      "entity": "中央汇金投资有限责任公司",
+      "shortEntity": "中央汇金",
+      "instrument": "交易型开放式指数基金（ETF）（未披露具体基金代码）",
+      "status": "executed",
+      "statusLabel": "已执行（附未来继续增持表述）",
+      "actionPeriod": "今日（2023-10-23）",
+      "disclosureDate": "2023-10-23",
+      "disclosureTime": "2023-10-23 19:00 左右（盘后）",
+      "sessionTiming": "after_close",
+      "disclosedQuantity": "未披露",
+      "disclosedAmount": "未披露",
+      "quote": "中央汇金公司今日买入交易型开放式指数基金（ETF），并将在未来继续增持。",
+      "keyTerms": [
+        "今日",
+        "交易型开放式指数基金（ETF）",
+        "继续增持"
+      ],
+      "sources": [
+        {
+          "label": "央视新闻客户端转载官网公告（2023-10-23 19:47）",
+          "url": "https://news.cri.cn/20231023/910019c6-2167-183b-dc7d-89877c93f528.html"
+        }
+      ],
+      "marketContext": "公告明确使用“今日”，将买入动作限定在 2023-10-23 当日，但未披露具体 ETF 品种与金额。"
+    },
+    {
+      "id": "evt-20240206-huijin-etf",
+      "chapter": "ch2",
+      "entity": "中央汇金投资有限责任公司",
+      "shortEntity": "中央汇金",
+      "instrument": "交易型开放式指数基金（ETF）（扩大增持范围，未披露具体基金代码）",
+      "status": "executed",
+      "statusLabel": "已执行（扩大范围已发生，另附持续加大力度与规模表述）",
+      "actionPeriod": "近日（具体成交日期未披露）",
+      "disclosureDate": "2024-02-06",
+      "disclosureTime": "2024-02-06 09:57 左右（盘中；新华社 11:04 附官网截图报道）",
+      "sessionTiming": "intraday",
+      "disclosedQuantity": "未披露",
+      "disclosedAmount": "未披露",
+      "quote": "中央汇金公司充分认可当前A股市场配置价值，已于近日扩大交易型开放式指数基金（ETF）增持范围，并将持续加大增持力度、扩大增持规模，坚决维护资本市场平稳运行。",
+      "keyTerms": [
+        "近日",
+        "扩大",
+        "交易型开放式指数基金（ETF）增持范围"
+      ],
+      "sources": [
+        {
+          "label": "新华社报道（附中央汇金官网截图，2024-02-06 11:04）",
+          "url": "https://www.xinhuanet.com/fortune/20240206/a92994c909d14a2f9bd892c57f26ada6/c.html"
+        }
+      ],
+      "marketContext": "同日证监会新闻发言人答记者问并中午发布融券业务加强监管措施（暂停新增转融券规模等），观察后续行情时须并列标注同期政策变量。"
+    },
+    {
+      "id": "evt-20240206-csrc-context",
+      "chapter": "ch2",
+      "entity": "中国证券监督管理委员会",
+      "shortEntity": "证监会",
+      "instrument": "融券监管与机构入市引导（政策背景）",
+      "status": "policy_context",
+      "statusLabel": "同期政策背景",
+      "actionPeriod": "2024-02-06",
+      "disclosureDate": "2024-02-06",
+      "disclosureTime": "2024-02-06 盘中/午间",
+      "sessionTiming": "intraday",
+      "disclosedQuantity": "不适用",
+      "disclosedAmount": "不适用",
+      "quote": "证监会坚定支持中央汇金公司持续加大增持规模和力度，将为其入市操作创造更加便利的条件和更加畅通的渠道。",
+      "keyTerms": [
+        "坚定支持",
+        "暂停新增转融券规模"
+      ],
+      "sources": [
+        {
+          "label": "证监会新闻发言人答记者问（2024-02-06）",
+          "url": "https://www.csrc.gov.cn/csrc/c100028/c7462111/content.shtml"
+        }
+      ],
+      "marketContext": "用于第二章后半段检验“盘面还有哪些同期解释”，避免把当日行情变化单一归因于汇金公告。"
+    },
+    {
+      "id": "evt-20250407-huijin-etf",
+      "chapter": "ch3",
+      "entity": "中央汇金投资有限责任公司",
+      "shortEntity": "中央汇金",
+      "instrument": "交易型开放式指数基金（ETF）",
+      "status": "executed",
+      "statusLabel": "已执行（附未来继续增持）",
+      "actionPeriod": "截至 2025-04-07 公告时（已再次增持）",
+      "disclosureDate": "2025-04-07",
+      "disclosureTime": "2025-04-07 尾盘（新华社 15:19 报道）",
+      "sessionTiming": "after_close",
+      "disclosedQuantity": "未披露",
+      "disclosedAmount": "未披露",
+      "quote": "中央汇金公司坚定看好中国资本市场发展前景，充分认可当前A股配置价值，已再次增持了交易型开放式指数基金（ETF），未来将继续增持，坚决维护资本市场平稳运行。",
+      "keyTerms": [
+        "已再次增持",
+        "未来将继续增持"
+      ],
+      "sources": [
+        {
+          "label": "新华社报道（2025-04-07 15:19）",
+          "url": "https://imgs.xinhuanet.com/fortune/20250407/81777dc25fde47c2b426ffe088fe68c0/c.html"
+        }
+      ],
+      "marketContext": "外部关税冲击引发全球市场大幅波动，A股当日出现明显下跌。"
+    },
+    {
+      "id": "evt-20250407-chengtong",
+      "chapter": "ch3",
+      "entity": "中国诚通控股集团有限公司（诚通金控、诚旸投资）",
+      "shortEntity": "中国诚通",
+      "instrument": "交易型开放式指数基金（ETF）和中央企业股票",
+      "status": "executed",
+      "statusLabel": "已执行（4月7日及4月8日连续增持）",
+      "actionPeriod": "2025-04-07、2025-04-08",
+      "disclosureDate": "2025-04-07",
+      "disclosureTime": "2025-04-07 盘后 / 2025-04-08 续告",
+      "sessionTiming": "after_close",
+      "disclosedQuantity": "未披露",
+      "disclosedAmount": "未披露",
+      "quote": "继4月7日增持股票资产后，4月8日，中国诚通旗下诚通金控和诚旸投资继续大额增持交易型开放式指数基金（ETF）和中央企业上市公司股票，促进资本市场稳定运行。",
+      "keyTerms": [
+        "诚通金控",
+        "诚旸投资",
+        "继续大额增持"
+      ],
+      "sources": [
+        {
+          "label": "中国诚通官网（2025-04-07）",
+          "url": "https://www.cctgroup.com.cn/cctgroup/2025-04/07/article_2025052219311019648.html"
+        },
+        {
+          "label": "中国诚通官网（2025-04-08）",
+          "url": "https://www.cctgroup.com.cn/cctgroup/2025-04/08/article_2025052219311119059.html"
+        }
+      ],
+      "marketContext": "国务院国资委旗下国有资本运营公司平台同步出手增持。"
+    },
+    {
+      "id": "evt-20250407-guoxin",
+      "chapter": "ch3",
+      "entity": "中国国新控股有限责任公司（国新投资有限公司）",
+      "shortEntity": "中国国新",
+      "instrument": "中央企业股票、科技创新类股票及 ETF",
+      "status": "executed",
+      "statusLabel": "已执行（4月7日增持披露）",
+      "actionPeriod": "2025-04-07",
+      "disclosureDate": "2025-04-07",
+      "disclosureTime": "2025-04-07 晚间",
+      "sessionTiming": "after_close",
+      "disclosedQuantity": "未披露",
+      "disclosedAmount": "未披露",
+      "quote": "旗下国新投资有限公司增持中央企业股票、科技创新类股票及ETF，积极支持关键领域科技创新，为维护市场稳定运行贡献力量。",
+      "keyTerms": [
+        "国新投资有限公司",
+        "增持"
+      ],
+      "sources": [
+        {
+          "label": "新华网报道（2025-04-08 00:19）",
+          "url": "https://www.xinhuanet.com/20250408/77b8cd12cd1945d08158613918529123/c.html"
+        }
+      ],
+      "marketContext": "与次日（4月8日）披露的 800 亿元专项再贷款后续安排区分展示。"
+    },
+    {
+      "id": "evt-20250408-guoxin-800b",
+      "chapter": "ch3_and_outro",
+      "entity": "中国国新控股有限责任公司（国新投资有限公司）",
+      "shortEntity": "中国国新（国新投资）",
+      "instrument": "中央企业股票、科技创新类股票及 ETF 等",
+      "status": "plan",
+      "statusLabel": "后续计划（以专项再贷款方式，首批金额 800 亿元）",
+      "actionPeriod": "公告后实施（将以）",
+      "disclosureDate": "2025-04-08",
+      "disclosureTime": "2025-04-08 盘前（新华社 00:40 报道）",
+      "sessionTiming": "pre_market",
+      "disclosedQuantity": "不适用",
+      "disclosedAmount": "首批金额 800 亿元（计划口径）",
+      "quote": "中国国新控股有限责任公司旗下国新投资有限公司将以股票回购增持专项再贷款方式增持中央企业股票、科技创新类股票及ETF等，首批金额为800亿元。",
+      "keyTerms": [
+        "将以",
+        "股票回购增持专项再贷款",
+        "首批金额为800亿元"
+      ],
+      "sources": [
+        {
+          "label": "中国国新官网通知公告（2025-04-08）",
+          "url": "https://www.crhc.cn/rmzx/tzggs/2025/4/b74695bf20e44de58a97e6dc9cab6ea1.htm"
+        }
+      ],
+      "marketContext": "片尾迁移题核心素材：先展示“首批金额为 800 亿元”，检验观众是否会追问主体、动词（将以）与执行状态。"
+    },
+    {
+      "id": "evt-20250408-pboc-relending",
+      "chapter": "ch3",
+      "entity": "中国人民银行",
+      "shortEntity": "中国人民银行",
+      "instrument": "向中央汇金公司提供再贷款支持",
+      "status": "conditional_support",
+      "statusLabel": "有条件资金支持（必要时）",
+      "actionPeriod": "必要时",
+      "disclosureDate": "2025-04-08",
+      "disclosureTime": "2025-04-08 盘前（新华网 09:18 报道）",
+      "sessionTiming": "pre_market",
+      "disclosedQuantity": "不适用",
+      "disclosedAmount": "未披露（表述为“充足的再贷款支持”）",
+      "quote": "中国人民银行坚定支持中央汇金公司加大力度增持股票市场指数基金，并在必要时向中央汇金公司提供充足的再贷款支持，坚决维护资本市场平稳运行。",
+      "keyTerms": [
+        "必要时",
+        "充足的再贷款支持"
+      ],
+      "sources": [
+        {
+          "label": "上海市委金融办转载央行答记者问（2025-04-08）",
+          "url": "https://jrj.sh.gov.cn/ZXYW178/20250408/09ee0448fe0345b58b0284ea89866013.html"
+        }
+      ],
+      "marketContext": "保留条件修饰词“必要时”，与直接二级市场买入区分。"
+    },
+    {
+      "id": "evt-20250408-huijin-qa",
+      "chapter": "ch4",
+      "entity": "中央汇金投资有限责任公司",
+      "shortEntity": "中央汇金",
+      "instrument": "角色定位表述（答记者问）",
+      "status": "policy_context",
+      "statusLabel": "机构自述定位",
+      "actionPeriod": "2025-04-08",
+      "disclosureDate": "2025-04-08",
+      "disclosureTime": "2025-04-08 盘前",
+      "sessionTiming": "pre_market",
+      "disclosedQuantity": "不适用",
+      "disclosedAmount": "不适用",
+      "quote": "中央汇金公司一直是维护资本市场稳定的重要战略力量，是资本市场上的“国家队”，发挥着类“平准基金”作用。",
+      "keyTerms": [
+        "“国家队”",
+        "类“平准基金”作用"
+      ],
+      "sources": [
+        {
+          "label": "新华网：中央汇金有关负责人答记者问（2025-04-08）",
+          "url": "https://www3.xinhuanet.com/20250408/879bfaf333734e3fac38eddb6e6820a9/c.html"
+        }
+      ],
+      "marketContext": "与 2026-11-27 国常会表述并排对照，标注发布年份。"
+    },
+    {
+      "id": "evt-20261127-state-council",
+      "chapter": "ch4",
+      "entity": "国务院常务会议",
+      "shortEntity": "国常会",
+      "instrument": "稳市机制与类“平准基金”功能政策表述",
+      "status": "policy_context",
+      "statusLabel": "政策背景",
+      "actionPeriod": "2026-11-27",
+      "disclosureDate": "2026-11-27",
+      "disclosureTime": "2026-11-27（新华网 12:24 报道）",
+      "sessionTiming": "intraday",
+      "disclosedQuantity": "不适用",
+      "disclosedAmount": "不适用",
+      "quote": "要推动上市公司加大分红回购力度，加力发挥“国家队”稳市作用，进一步优化中央汇金公司的类“平准基金”功能，提供充足流动性保障。",
+      "keyTerms": [
+        "进一步优化",
+        "类“平准基金”功能",
+        "提供充足流动性保障"
+      ],
+      "sources": [
+        {
+          "label": "新华网：李强主持召开国务院常务会议（2026-11-27）",
+          "url": "https://www.news.cn/politics/leaders/20261127/a7c52bc55082444da343d42d738f28b8/c.html"
+        }
+      ],
+      "marketContext": "作为研究窗口收束节点，截至 2026-12-01 的 5/20 交易日窗口尚未到期。"
+    }
+  ]
+}
