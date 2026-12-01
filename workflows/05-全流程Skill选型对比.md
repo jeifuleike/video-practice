@@ -1,9 +1,18 @@
 # Web Coding 全流程视频 Skill 选型对比
 
+本仓的三条视频路线（A 代码教学、B Web 演示、C 专题数据与故事复盘）统一由两套自研核心 Skill 驱动：总控流水线 [$webcoding-video-workflow](../.agents/skills/webcoding-video-workflow/SKILL.md) 与中文快节奏视听风格设计 [$short-video-style](../.agents/skills/short-video-style/SKILL.md)（复用 [styles/INDEX.md](../styles/INDEX.md)）。以下已安装第三方工具按阶段按需调用，不要求全量通读。
+
 > **本仓库当前已装状态（2026-12-01）**
-> 以下 9 套核心工具已拉取落盘到 `.agents/skills/`（28 个可自动发现 Skill）和 `templates/`，可直接在本仓库内调用，评估与上游版本记录见 `docs/skills/`。
-> 已就绪工具包括 `remotion-dev/skills`（14 项）、`media-production-skills`（5 项）、`agent-video-toolkit`（4 项核心 WebCoding 技能与 `templates/agent-video-toolkit/`）、`ai-promo-video-maker`、`ffmpeg-skill`、`diagram-design`、`openfilm`、`ultrademo` 与 `templates/ai-tutorial-workflow/`。
-以下项目均为 2026 年社区口碑较高的视频自动化 Skill 或工作流模板，**均尚未在本机试跑**；相关候选已整合至 [35-视频创作/Skill/](../../../notes/35-视频创作/Skill/00-视频Skill索引.md)，按需挑 1–2 个先做最小样本验证。
+> `.agents/skills/` 共落盘 30 个可自动发现 Skill（2 套本仓自研核心 + 9 套第三方来源 28 项），评估与上游版本记录见 `docs/skills/`。
+> 注意：`video-director` 与 `sound-design` 上游文档中提及的 `cinetic` 未安装在本仓，全片配乐与混音直接调用本仓已安装的 `sound-design` 脚本链执行。
+
+## 本仓自研核心与已吸收社区方法论
+
+| 能力来源 | 定位与职责 | 与现有工具的衔接方式 |
+|---|---|---|
+| **[$webcoding-video-workflow](../.agents/skills/webcoding-video-workflow/SKILL.md)**（自研） | 统一 A/B/C 三条路线的 6 阶段全流程总控，内置短视频快节奏 / 中长片波浪节奏切换、爽点地图、对抗式脚本自检与分级单/多 Agent 规则 | 调度 `short-video-style`、`remotion-*`、`playwright-recording`、`sound-design` 与 `ffmpeg-skill` |
+| **[$short-video-style](../.agents/skills/short-video-style/SKILL.md)**（自研） | 专注中文短视频快节奏的视听风格方案、3–5 案首帧比选、参考图逆向「风格锁」与 `styles/` 风格包沉淀 | 输出兼容 [video-design](../.agents/skills/video-design/SKILL.md) 的 `design.md` 与 `tokens.ts`，复用 `ai-promo-video-maker` 中文风格菜单与声音配方 |
+| **社区方法论内化（免装整包）** | 已从 `Leonxlnx/cinetic`（按片型镜头节奏带、静音聚光灯）、`jiangzizhao/ref-mg-video-skill`（参考图风格锁）、`DrFIRASS/faceless-reels-skill` 与 `welbing/codex-remotion-skill`（9:16 竖屏安全区、逐词高亮字幕与双比例封面）提炼核心规范内化到上方两套 Skill | 保持 `.agents/skills/` 精简，后续需要代码级特效库时再按需评估安装 |
 
 ## 核心全流程 Skill / 工作流模板
 

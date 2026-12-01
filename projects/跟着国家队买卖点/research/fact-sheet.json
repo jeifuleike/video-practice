@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "1.0",
+  "asOf": "2026-12-01",
+  "benchmark": {
+    "symbol": "000300.SH",
+    "name": "沪深300价格指数",
+    "priceBasis": "不复权价格指数，不含分红与交易费用",
+    "source": "../国家队操作复盘/research/market-data.json"
+  },
+  "signals": [
+    {
+      "id": "buy-1",
+      "kind": "buy_public",
+      "label": "明牌买点 1",
+      "disclosureDate": "2023-10-23",
+      "followDate": "2023-10-24",
+      "followPriceType": "open",
+      "csi300": 3481.76,
+      "fact": "中央汇金盘后公告今日买入ETF并将继续增持（10月11日已先增持四大行）"
+    },
+    {
+      "id": "buy-2",
+      "kind": "buy_public",
+      "label": "明牌买点 2",
+      "disclosureDate": "2024-02-06",
+      "followDate": "2024-02-06",
+      "followPriceType": "close",
+      "csi300": 3311.69,
+      "fact": "微盘流动性踩踏见底，中央汇金09:57盘中宣布扩大ETF增持范围"
+    },
+    {
+      "id": "buy-3",
+      "kind": "buy_public",
+      "label": "明牌买点 3",
+      "disclosureDate": "2025-04-07",
+      "followDate": "2025-04-08",
+      "followPriceType": "open",
+      "csi300": 3597.99,
+      "fact": "关税冲击沪深300单日跌7.05%收3589.44，汇金首提类平准基金大举增持，二季度扫货超2000亿，2025年末ETF持仓总市值1.53万亿元"
+    },
+    {
+      "id": "sell-1",
+      "kind": "sell_inferred",
+      "label": "隐身卖点 1",
+      "window": "2026-01-15 至 2026-01-26",
+      "checkpointDates": [
+        { "date": "2026-01-19", "priceType": "open", "csi300": 4720.19 },
+        { "date": "2026-01-26", "priceType": "close", "csi300": 4706.96 }
+      ],
+      "fact": "未发卖出公告；1月15日华泰柏瑞300ETF单日净流出201.57亿元创纪录，至1月26日宽基ETF年内净流出7382亿元，23只重仓宽基总份额跌穿2025年中报汇金持仓底线"
+    },
+    {
+      "id": "sell-2",
+      "kind": "sell_inferred",
+      "label": "隐身卖点 2",
+      "window": "2026-04 至 2026-06-30",
+      "peakClose": { "date": "2026-06-22", "csi300": 5059.66 },
+      "checkpointDates": [
+        { "date": "2026-06-30", "priceType": "close", "csi300": 4979.43 }
+      ],
+      "fact": "未发卖出公告；NIFD统计汇金高占比14只ETF上半年净流出变动约1.5万亿元，6月末多家头部300ETF份额仅剩去年底汇金持仓约17.8%-20.8%"
+    },
+    {
+      "id": "buy-4-stealth",
+      "kind": "buy_flow_confirmed",
+      "label": "第 4 轮水下护盘",
+      "window": "2026-10-08 至 2026-11-26",
+      "lowClose": { "date": "2026-11-25", "csi300": 3898.24 },
+      "intradayLow": { "date": "2026-11-26", "csi300": 3877.82 },
+      "fact": "央视财经从监管证实10月初以来股票型ETF净申购超8000亿元（宽基蓝筹4000亿元）；9月1日至11月26日57个交易日9只核心宽基净申购6759.6亿元，超2024年924前176天总和且日均3倍速，资金向创业板/科创50/A500扩散"
+    },
+    {
+      "id": "buy-4-ignition",
+      "kind": "buy_policy_candle",
+      "label": "第 4 轮亮牌巨阳",
+      "disclosureDate": "2026-11-27",
+      "open": 3909.08,
+      "close": 4063.06,
+      "pctChg": 4.17,
+      "latestClose": { "date": "2026-12-01", "csi300": 4082.27 },
+      "fact": "11月27日12:24国常会285字首提加力发挥国家队稳市作用与优化中央汇金类平准基金功能；午后13:00-13:30宽基ETF放量300亿元（平时3.6倍），全天成交1174亿元、净申购381亿元，沪深300暴涨4.17%"
+    }
+  ],
+  "backtests": {
+    "trancheCapitalYuan": 10000,
+    "totalCapitalYuan": 30000,
+    "threeBuyOneSellJan19": {
+      "endValueYuan": 40929,
+      "profitYuan": 10929,
+      "cumReturnPct": 36.43,
+      "xirrPct": 20.13
+    },
+    "threeBuyTwoSellSplit": {
+      "rule": "2026-01-26卖一半 + 2026-06-30清仓",
+      "endValueYuan": 41996,
+      "profitYuan": 11996,
+      "cumReturnPct": 39.99,
+      "xirrPct": 19.09
+    },
+    "singleWave202504To20260630": {
+      "days": 448,
+      "years": 1.23,
+      "cumReturnPct": 38.39,
+      "cagrPct": 30.33
+    },
+    "holdBlindlyTo20261201": {
+      "endValueYuan": 35398,
+      "profitYuan": 5398,
+      "cumReturnPct": 17.99,
+      "xirrPct": 6.74,
+      "peakToTroughMddPct": -22.95,
+      "buy1WorstUnderwaterPct": -9.26
+    }
+  },
+  "sources": [
+    "https://fund.eastmoney.com/a/202604023693888515.html",
+    "https://www.yicai.com/news/103026365.html",
+    "https://finance.sina.com.cn/roll/2026-07-30/doc-inikqupy9598903.shtml",
+    "https://www.zaobao.com.sg/news/china/story20260116-8113667?ai-allowed=1",
+    "https://finance.eastmoney.com/a/202607063795173819.html",
+    "https://news.bjd.com.cn/2026/11/27/12045971.shtml",
+    "https://finance.eastmoney.com/a/202611273942076851.html",
+    "https://cj.sina.com.cn/articles/view/7879996653/1d5af34ed02001q9ry",
+    "https://www.kanpanba.com/etf/2026-11-27",
+    "https://m.nbd.com.cn/articles/2026-11-30/4662576.html"
+  ]
+}

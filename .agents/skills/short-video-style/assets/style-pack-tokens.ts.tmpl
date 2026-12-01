@@ -1,0 +1,63 @@
+export const styleMeta = {
+  id: '{{style-id}}',
+  name: '{{风格名}}',
+  defaultMode: 'fast-short',
+  bpmRange: [116, 128] as const,
+} as const
+
+export const surfaces = {
+  primary: '#14161B',
+  secondary: '#F5F2EB',
+  card: '#1D212B',
+  subtitleBg: 'rgba(14, 16, 22, 0.88)',
+} as const
+
+export const inks = {
+  onDark: '#F8FAFC',
+  onLight: '#14161B',
+  secondaryOnDark: 'rgba(248, 250, 252, 0.76)',
+  subtitle: '#FFFFFF',
+  subtitleEm: '#FFD166',
+} as const
+
+export const accents = {
+  brand: '#FF5A1F',
+  positive: '#22C55E',
+  negative: '#EF4444',
+} as const
+
+export const fonts = {
+  display: '"Alimama ShuHeiTi", "Noto Sans SC", system-ui, sans-serif',
+  sans: '"Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif',
+  mono: '"JetBrainsMono NF", "JetBrains Mono", Consolas, ui-monospace, monospace',
+} as const
+
+export const typeScale1080p = {
+  display: 180,
+  figure: 112,
+  title: 64,
+  label: 36,
+  subtitle: 56,
+  note: 28,
+} as const
+
+export const motion = {
+  popSpring: { damping: 14, stiffness: 220, mass: 0.8 },
+  punchFrames: 4,
+  subtitleFadeFrames: 3,
+} as const
+
+export const audioMix = {
+  targetLufs: -14,
+  maxTruePeakDb: -1,
+  voLufs: -16,
+  musicLufs: -19,
+  duckDb: 6,
+  muffleLowpassHz: 420,
+  muffleGainDb: -5,
+} as const
+
+export const safeZones = {
+  vertical9x16: { top: 180, bottom: 380, left: 60, right: 140, subtitleBottom: 480 },
+  landscape16x9: { marginX: 110, subtitleBottom: 24, maxSubtitleWidth: 1500 },
+} as const
