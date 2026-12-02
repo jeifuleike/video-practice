@@ -112,6 +112,78 @@
       "buy1WorstUnderwaterPct": -9.26
     }
   },
+  "holdingMilestones": [
+    {
+      "id": "ms-2023-end",
+      "period": "2023年末（买1后）",
+      "etfScaleTrillion": 0.12,
+      "scaleLabel": "~0.12 万亿",
+      "scaleBasis": "public_report",
+      "estReturnPct": -4.9,
+      "estProfitLabel": "浮亏 ~-4.9%",
+      "note": "2024年末1.05万亿较2023年末增近9300亿倒推；沪深300自3481.76探至3311.69"
+    },
+    {
+      "id": "ms-2024-mid",
+      "period": "2024年中（买2扩围）",
+      "etfScaleTrillion": 0.59,
+      "scaleLabel": "~0.59 万亿",
+      "scaleBasis": "public_report",
+      "estReturnPct": 4.5,
+      "estProfitLabel": "浮盈 ~+4.5%",
+      "note": "2024年末1.05万亿较2024年中增4625亿；沪深300收3461.66"
+    },
+    {
+      "id": "ms-2024-end",
+      "period": "2024年末",
+      "etfScaleTrillion": 1.05,
+      "scaleLabel": "1.05 万亿",
+      "scaleBasis": "public_report",
+      "estReturnPct": 16.0,
+      "estProfitLabel": "浮盈 ~+16% / +1400亿",
+      "note": "Wind 2024年公募年报实数（汇金投资6617亿+汇金资管3822亿）；沪深300收3934.91"
+    },
+    {
+      "id": "ms-2025-q2",
+      "period": "2025年Q2（买3亮牌）",
+      "etfScaleTrillion": 1.28,
+      "scaleLabel": "1.28 万亿",
+      "scaleBasis": "public_report",
+      "estReturnPct": 14.0,
+      "estProfitLabel": "浮盈 ~+14% / +1600亿",
+      "note": "2025年末1.53万亿较Q2末增2494.73亿；沪深300收3936.08"
+    },
+    {
+      "id": "ms-2025-end",
+      "period": "2025年末（三买齐仓）",
+      "etfScaleTrillion": 1.53,
+      "scaleLabel": "1.53 万亿",
+      "scaleBasis": "public_report",
+      "estReturnPct": 31.0,
+      "estProfitLabel": "浮盈 ~+31% / +3600亿",
+      "note": "Wind 2025年公募年报实数（含2只专项资管计划）；沪深300收4629.94"
+    },
+    {
+      "id": "ms-2026-h1",
+      "period": "2026年上半年（隐身双卖）",
+      "etfScaleTrillion": 0.3,
+      "scaleLabel": "~0.3 万亿",
+      "scaleBasis": "estimated_flow",
+      "estReturnPct": 38.0,
+      "estProfitLabel": "高位落袋 ~4200亿",
+      "note": "NIFD统计高占比14只ETF净流出约1.5万亿、头部300ETF仅剩17.8%-20.8%；按沪深300高位4707-4979估算"
+    },
+    {
+      "id": "ms-2026-11",
+      "period": "2026年11月底（第4轮回场）",
+      "etfScaleTrillion": 1.05,
+      "scaleLabel": "~1.0 万亿+",
+      "scaleBasis": "estimated_flow",
+      "estReturnPct": 4.2,
+      "estProfitLabel": "新仓 +4% · 上轮已落袋",
+      "note": "10-11月全市场股票型ETF净申购超8000亿（9只核心宽基57天6759.6亿+11-27单日381亿），沪深300自3898.24升至4082.27"
+    }
+  ],
   "sources": [
     "https://fund.eastmoney.com/a/202604023693888515.html",
     "https://www.yicai.com/news/103026365.html",
@@ -122,6 +194,9 @@
     "https://finance.eastmoney.com/a/202611273942076851.html",
     "https://cj.sina.com.cn/articles/view/7879996653/1d5af34ed02001q9ry",
     "https://www.kanpanba.com/etf/2026-11-27",
-    "https://m.nbd.com.cn/articles/2026-11-30/4662576.html"
+    "https://m.nbd.com.cn/articles/2026-11-30/4662576.html",
+    "https://www.chnfund.com/article/ARf0040988-d2bd-5b0d-b6a5-3a1906101acc",
+    "https://finance.people.com.cn/n1/2026/0408/c1004-40697130.html",
+    "https://www.cnfin.com/gs-lb/detail/20250331/4208865_1.html"
   ]
 }

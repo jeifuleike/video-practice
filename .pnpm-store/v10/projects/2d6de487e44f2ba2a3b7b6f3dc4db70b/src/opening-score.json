@@ -1,0 +1,15 @@
+{
+  "fps": 30,
+  "bpm": 128,
+  "bars": 10,
+  "settlementSweep": 0.28,
+  "accents": {
+    "firstDrawdown": 2,
+    "firstSale": 5.5,
+    "geicoSale": 12,
+    "takeControl": 24,
+    "insuranceAcquisition": 28,
+    "disneySale": 32,
+    "partnershipClose": 36
+  }
+}

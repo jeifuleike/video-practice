@@ -1,0 +1,37 @@
+{
+  "name": "follow-national-team-video",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "studio": "remotion studio",
+    "tts:sample": "tsx scripts/tts-sample.ts",
+    "audio:sample": "tsx scripts/audio-sample.ts",
+    "render:sample": "tsx scripts/render-sample.ts",
+    "tts:full": "tsx scripts/tts-sample.ts --full",
+    "audio:full": "tsx scripts/audio-sample.ts --full",
+    "render:full": "tsx scripts/render-full.ts"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.529",
+    "@remotion/cli": "4.0.529",
+    "@remotion/media": "4.0.529",
+    "@remotion/renderer": "4.0.529",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.529"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

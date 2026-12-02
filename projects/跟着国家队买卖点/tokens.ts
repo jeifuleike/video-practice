@@ -2,8 +2,8 @@ export const styleMeta = {
   id: 'dual-act-briefing',
   name: '方案 C 高反差双幕杂志简报流',
   defaultMode: 'fast-short',
-  bpmRange: [118, 126] as const,
-  lockedBpm: 122,
+  bpmRange: [108, 116] as const,
+  lockedBpm: 112,
   lockedKey: 'Em',
 } as const
 
@@ -11,10 +11,10 @@ export const videoSpec = {
   width: 1920,
   height: 1080,
   fps: 30,
-  targetSecondsMin: 80,
-  targetSecondsMax: 95,
-  barSeconds: (60 / 122) * 4,
-  barFrames: Math.round(((60 / 122) * 4) * 30),
+  targetSecondsMin: 100,
+  targetSecondsMax: 120,
+  barSeconds: (60 / 112) * 4,
+  barFrames: Math.round(((60 / 112) * 4) * 30),
 } as const
 
 export const fields = {
@@ -77,7 +77,7 @@ export const accents = {
 export const fonts = {
   display: '"Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif',
   sans: '"Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif',
-  mono: '"Ubuntu Sans Mono", Consolas, ui-monospace, monospace',
+  mono: '"Ubuntu Sans Mono", "Ubuntu Mono", Consolas, ui-monospace, monospace',
 } as const
 
 export const typeScale1080p = {
@@ -104,7 +104,7 @@ export const voiceConfig = {
   minPackageVersion: '7.3.1',
   slug: 'v2-yunjian-punchy',
   voice: 'zh-CN-YunjianNeural',
-  rate: '+14%',
+  rate: '+0%',
   pitch: '+0Hz',
   boundary: 'WordBoundary',
 } as const
@@ -118,11 +118,42 @@ export const pronunciationMap: Record<string, string> = {
   '类平准基金': '类、平准基金',
   '11-27': '十一月二十七号',
   '11月27日': '十一月二十七号',
+  '11月27号': '十一月二十七号',
+  '27号': '二十七号',
+  '23年10月': '二三年十月',
+  '24年2月': '二四年二月',
+  '25年4月': '二五年四月',
+  '26年1月': '二六年一月',
+  '26年': '二六年',
+  '1月19号': '一月十九号',
+  '6月底': '六月底',
+  '12月1号': '十二月一号',
+  '924': '九二四',
+  '57天': '五十七天',
+  '科创50': '科创五十',
+  '8000亿': '八千亿',
+  '300亿': '三百亿',
+  '7382亿': '七千三百八十二亿',
+  '1.53万亿': '一点五三万亿',
+  '1.5万亿': '一点五万亿',
+  '40,929元': '四万零九百二十九元',
+  '41,996元': '四万一千九百九十六元',
+  '35,398元': '三万五千三百九十八元',
+  '6759.6亿': '六千七百五十九点六亿',
+  '20.13%': '百分之二十点一三',
+  '19.09%': '百分之十九点零九',
+  '22.95%': '百分之二十二点九五',
+  '6.74%': '百分之六点七四',
+  '4.17%': '百分之四点一七',
+  '4%': '百分之四',
+  '23%': '百分之二十三',
+  '20%': '百分之二十',
+  '7%': '百分之七',
 }
 
 export const audioMix = {
   bgmDirection: 'direction-3-punchy-beat',
-  bpm: 122,
+  bpm: 112,
   musicalKey: 'Em',
   targetLufs: -14,
   maxTruePeakDb: -1,
@@ -144,7 +175,11 @@ export const safeZones = {
     contentBottomY: 920,
     subtitleBottom: 26,
     maxSubtitleWidth: 1520,
-    splitLeftWidth: 1190,
+    splitLeftWidth: 1020,
+    hudWidth: 780,
+    hudHeight: 152,
+    hudTop: 24,
+    hudRight: 80,
   },
   cover3x4: {
     width: 1080,

@@ -5,6 +5,7 @@
 ## 目录分工
 
 - `.agents/skills/` 存放已筛选落盘的 Agent Skill，保持扁平结构且无嵌套 `.git` 目录，方便 Codex 与 Claude Code 自动发现。
+- `playbook/` 存放本仓视频制作自我进化规则库，按通用与路线分域索引于 `playbook/INDEX.md`（每次开工最多读取 2 个文件，单文件 `≤ 60 行 / ≤ 15 条`，防止上下文污染）。
 - `styles/` 存放经首帧或样片验证、可跨项目复用的视听风格包（`spec.md`、`tokens.ts` 与首帧图），统一在 `styles/INDEX.md` 索引。
 - `workflows/` 存放本仓库执行视频制作所依据的标准工作流、分镜质检、配音对齐与工具选型说明。
 - `templates/` 存放 `ai-tutorial-workflow` 与 `agent-video-toolkit` 等可复用脚手架、组件与提示词。
@@ -13,10 +14,10 @@
 
 ## 视频制作默认流程
 
-1. 开工前先读[路线选型](workflows/01-全流程AI制作方案.md)。三条路线（A 代码教学、B Web 演示、C 专题数据与故事复盘）统一从 [$webcoding-video-workflow](.agents/skills/webcoding-video-workflow/SKILL.md) 进入，先核验最小事实或可跑路径，再按选题切换「短视频快节奏模式（30–120 秒）」或「中长片波浪节奏模式（2–10 分钟）」。
+1. 开工前先读[路线选型](workflows/01-全流程AI制作方案.md)与 [playbook/INDEX.md](playbook/INDEX.md)（仅加载 `common.md` 与当前路线对应的 1 份专类规则）。三条路线（A 代码教学、B Web 演示、C 专题数据与故事复盘）统一从 [$webcoding-video-workflow](.agents/skills/webcoding-video-workflow/SKILL.md) 进入，全程由**单主 Agent** 推进，先核验最小事实或可跑路径，再按选题切换「短视频快节奏模式（30–120 秒）」或「中长片波浪节奏模式（2–10 分钟）」。
 2. 视听风格选型、参考图提炼风格锁、首帧比选与风格沉淀统一调用 [$short-video-style](.agents/skills/short-video-style/SKILL.md)，获选留用的风格写入 `styles/<style-id>/` 并登记到 [styles/INDEX.md](styles/INDEX.md)。
-3. 文稿、爽点节拍与分镜遵循[文稿与质检规范](workflows/02-脚本分镜与质检方法.md)，严格执行先配音拿实测时长与时间戳、再配乐闪避卡点、最后驱动 Remotion 画面与字幕的顺序（依据[配音与配乐方案](workflows/03-配音克隆与字幕对齐方案.md)）。全片默认配置动态配乐与音效层次，禁止干音交片（用户显式要求纯旁白除外）。
-4. 渲染交付前执行机器硬检与人工复核双轨验收，成片响度全仓统一目标为 `-14 LUFS / -1 dBTP`（借助 `sound-design`、`ffmpeg-skill` 与[质检清单](workflows/02-脚本分镜与质检方法.md)）。
+3. 文稿、爽点节拍与 **5–20 秒独立小节分镜**（含接缝契约）遵循[文稿与质检规范](workflows/02-脚本分镜与质检方法.md)，严格执行先配音拿实测时长与词级时间戳、再合成全片单条连续动态配乐混音母带、最后按小节独立渲染无声视频并无损拼接封装的顺序（依据[配音与配乐方案](workflows/03-配音克隆与字幕对齐方案.md)）。全片默认配置动态配乐与音效层次，禁止干音交片（用户显式要求纯旁白除外）。
+4. 渲染交付前执行机器硬检（含关键帧与节间接缝 Contact Sheet）与人工复核双轨验收，成片响度全仓统一目标为 `-14 LUFS / -1 dBTP`（借助 `sound-design`、`ffmpeg-skill` 与[质检清单](workflows/02-脚本分镜与质检方法.md)）。阶段收尾时将用户打回、机检高频坑或获好评的可复用设计按作用域更新至 `playbook/`。
 
 ## 跨仓库与素材边界
 

@@ -10,7 +10,7 @@
 
 | 能力来源 | 定位与职责 | 与现有工具的衔接方式 |
 |---|---|---|
-| **[$webcoding-video-workflow](../.agents/skills/webcoding-video-workflow/SKILL.md)**（自研） | 统一 A/B/C 三条路线的 6 阶段全流程总控，内置短视频快节奏 / 中长片波浪节奏切换、爽点地图、对抗式脚本自检与分级单/多 Agent 规则 | 调度 `short-video-style`、`remotion-*`、`playwright-recording`、`sound-design` 与 `ffmpeg-skill` |
+| **[$webcoding-video-workflow](../.agents/skills/webcoding-video-workflow/SKILL.md)**（自研） | 统一 A/B/C 三条路线的 6 阶段全流程总控，内置短视频快节奏 / 中长片波浪节奏切换、爽点地图、对抗式脚本自检、5–20 秒分节独立渲染无损拼接与分域自进化规则库 | 调度 `short-video-style`、`remotion-*`、`playwright-recording`、`sound-design` 与 `ffmpeg-skill` |
 | **[$short-video-style](../.agents/skills/short-video-style/SKILL.md)**（自研） | 专注中文短视频快节奏的视听风格方案、3–5 案首帧比选、参考图逆向「风格锁」与 `styles/` 风格包沉淀 | 输出兼容 [video-design](../.agents/skills/video-design/SKILL.md) 的 `design.md` 与 `tokens.ts`，复用 `ai-promo-video-maker` 中文风格菜单与声音配方 |
 | **社区方法论内化（免装整包）** | 已从 `Leonxlnx/cinetic`（按片型镜头节奏带、静音聚光灯）、`jiangzizhao/ref-mg-video-skill`（参考图风格锁）、`DrFIRASS/faceless-reels-skill` 与 `welbing/codex-remotion-skill`（9:16 竖屏安全区、逐词高亮字幕与双比例封面）提炼核心规范内化到上方两套 Skill | 保持 `.agents/skills/` 精简，后续需要代码级特效库时再按需评估安装 |
 
