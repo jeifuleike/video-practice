@@ -2,24 +2,13 @@ import React from 'react'
 import { Composition } from 'remotion'
 import { videoSpec } from '../../tokens'
 import { buildFullSchedule } from './lib/fullTimeline'
-import { buildSampleSchedule } from './lib/sampleTimeline'
 import { Cover16x9, Cover3x4 } from './scenes/Covers'
 import { FullVideoStage } from './scenes/FullVideoStage'
-import { SampleActOne } from './scenes/SampleActOne'
 
 export const RemotionRoot: React.FC = () => {
-  const sampleSchedule = buildSampleSchedule()
   const fullSchedule = buildFullSchedule()
   return (
     <>
-      <Composition
-        id="SampleActOne"
-        component={SampleActOne}
-        durationInFrames={sampleSchedule.durationFrames}
-        fps={videoSpec.fps}
-        width={videoSpec.width}
-        height={videoSpec.height}
-      />
       <Composition
         id="FullVideo"
         component={FullVideoStage}

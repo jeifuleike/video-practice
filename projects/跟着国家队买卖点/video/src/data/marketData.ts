@@ -1,4 +1,5 @@
 import marketRaw from '../../../../国家队操作复盘/research/market-data.json'
+import etf510300Raw from '../../../research/etf-510300-qfq.json'
 import factRaw from '../../../research/fact-sheet.json'
 import sseFlowsRaw from '../../../research/sse-core-etf-flows.json'
 
@@ -177,3 +178,71 @@ export const calibratedSignals: CalibratedSignal[] = [
   { id: 'sell-2', date: '2026-06-30', value: 4979.43, kind: 'sell', shortLabel: '隐身卖2', detailLabel: '26.06 收 4979.43' },
   { id: 'buy-4', date: '2026-11-27', value: 4063.06, kind: 'mega', shortLabel: '11-27 +4.17%', detailLabel: '收 4063.06' },
 ]
+
+// V3 Pure-C hero window (2026-10-13 .. 2026-11-27, 34 trading days)
+export const heroRound4Pairs = round4Series
+  .map((bar, i) => ({ bar, state: round4States[i] }))
+  .filter(p => p.bar.date >= '2026-10-13' && p.bar.date <= '2026-11-27')
+
+export const round4UnderwaterDays = round4States.filter(
+  s => s.date >= '2026-09-15' && s.date <= '2026-11-26' && s.pnlPct < 0,
+).length
+
+export interface Etf510300Backtest {
+  totalCapitalYuan: number
+  endDate: string
+  endValYuan: number
+  profitYuan: number
+  cumReturnPct: number
+  xirrPct: number
+  underwaterDays: number
+  firstYearTradingDays: number
+  firstYearUnderwaterDays: number
+  firstYearUnderwaterPct: number
+  maxConsecUnderwaterDays: number
+  maxConsecUnderwaterRange: [string, string]
+  underwaterMonths: string[]
+  worstPnlYuan: number
+  worstPnlPctOfCapital: number
+  worstPnlPctOfInvested: number
+  worstDate: string
+  peakValYuan: number
+  peakDate: string
+  peakToTroughMddPct: number
+  mddTroughDate: string
+  trades: {
+    buys: { date: string; yuan: number; priceType: string; price: number }[]
+    sells: { date: string; fraction: number; priceType: string; price: number }[]
+  }
+  dailyPnl: [string, number][]
+}
+
+export interface Etf510300QfqDataset {
+  symbol: string
+  name: string
+  priceBasis: string
+  asOf: string
+  tradingDays: number
+  h2Drawdown: {
+    peakDate: string
+    peakClose: number
+    troughDate: string
+    troughClose: number
+    drawdownPct: number
+  }
+  backtests: {
+    allInFollowSell: Etf510300Backtest
+    tranchesFollowSell: Etf510300Backtest
+    dca5000FollowSell: Etf510300Backtest
+    dca10000FollowSell: Etf510300Backtest
+    pyramid235FollowSell: Etf510300Backtest
+    allInHoldDec01: Etf510300Backtest
+    tranchesHoldDec01: Etf510300Backtest
+    dca5000HoldDec01: Etf510300Backtest
+    dca10000HoldDec01: Etf510300Backtest
+    pyramid235HoldDec01: Etf510300Backtest
+  }
+}
+
+export const etf510300Data = etf510300Raw as unknown as Etf510300QfqDataset
+

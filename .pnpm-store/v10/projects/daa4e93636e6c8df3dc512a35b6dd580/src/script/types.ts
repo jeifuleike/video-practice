@@ -16,6 +16,7 @@ export interface ScriptLine {
   tts?: string
   pause?: number
   emRed?: string[]
+  emGreen?: string[]
   emGold?: string[]
 }
 

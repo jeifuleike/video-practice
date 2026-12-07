@@ -36,9 +36,9 @@ function parseOnlyArg(): Set<string> | null {
 }
 
 const ACT_FILES: Record<1 | 2 | 3 | 4, string[]> = {
-  1: ['src/scenes/SampleActOne.tsx'],
-  2: ['src/scenes/ActTwoHistoryStage.tsx'],
-  3: ['src/scenes/ActThreeLedgerStage.tsx'],
+  1: ['src/scenes/ActOnePhoneStage.tsx'],
+  2: ['src/scenes/ActTwoPushStage.tsx'],
+  3: ['src/scenes/ActThreeCalendarStage.tsx'],
   4: ['src/scenes/ActFourOutroStage.tsx'],
 }
 
@@ -47,15 +47,15 @@ const SHARED_FILES = [
   'src/data/marketData.ts',
   'src/lib/fullTimeline.ts',
   'src/script/full-manifest.json',
-  'src/components/BriefingChart.tsx',
-  'src/components/NationalTeamHud.tsx',
+  'src/components/PhoneShell.tsx',
+  'src/components/PnlCalendar.tsx',
   'src/components/Subtitles.tsx',
   'src/scenes/FullVideoStage.tsx',
 ]
 
 async function computeSegmentHash(seg: SegmentSpec, prevAct: (1 | 2 | 3 | 4) | null): Promise<string> {
   const h = createHash('sha1')
-  h.update(JSON.stringify({ id: seg.id, startFrame: seg.startFrame, durationFrames: seg.durationFrames, v: 'seg-v2' }))
+  h.update(JSON.stringify({ id: seg.id, startFrame: seg.startFrame, durationFrames: seg.durationFrames, v: 'seg-v3-pure-c' }))
   // Cross-act entry segments crossfade from prevAct's final frame, so include prevAct files in cache hash
   const deps = new Set([...SHARED_FILES, ...ACT_FILES[seg.act], ...(prevAct && prevAct !== seg.act ? ACT_FILES[prevAct] : [])])
   for (const rel of deps) {
@@ -274,21 +274,21 @@ async function main() {
 
     await fs.writeFile(CACHE_FILE, `${JSON.stringify(nextCache, null, 2)}\n`, 'utf8')
 
-    // 2. Render 12 diagnostic keyframes across all 10 segments
+    // 2. Render 12 diagnostic keyframes across all 8 V3 segments
     const fullComp = await selectComposition({ serveUrl, id: 'FullVideo', puppeteerInstance: browser })
     const shots: [string, number][] = [
-      ['01_s01_no_spoiler', cues.fBig8000 + 18],
-      ['02_s02_underwater_3x', cues.fSpeed3x + 16],
-      ['03_s03_1127_breakout', cues.fCandle417 + 62],
-      ['04_s04_buy1_buy2_1T', cues.fTrillionYearEnd + 16],
-      ['05_s05_buy3_153T', cues.fPeak153T + 16],
-      ['06_s06_stealth_sell', cues.fPierceBase + 16],
-      ['07_s07_verdict_2013', cues.fXirr2013 + 16],
-      ['08_s07_split_1909', cues.fXirr1909 + 16],
-      ['09_s08_dd_674', cues.fDrop674 + 18],
-      ['10_s09_two_signals', cues.fSharePierce + 16],
-      ['11_s10_thesis_hook', cues.fCommentHook + 20],
-      ['12_s10_final_frame', durationFrames - 5],
+      ['01_s01_green45', cues.fGreen45 + 18],
+      ['02_s01_trapped_q', cues.fTrappedQ + 18],
+      ['03_s02_council_push', cues.fCouncilPush + 16],
+      ['04_s02_flip_red', cues.fFlipRed + 18],
+      ['05_s03_push_buy2', cues.fTwoPushes + 24],
+      ['06_s03_peak_153t', cues.fPeak153T + 16],
+      ['07_s04_zero_push', cues.fPierceBase + 16],
+      ['08_s05_calendar_allin', cues.fAllIn9044 + 14],
+      ['09_s05_calendar_tranches', cues.fTranches77 + 16],
+      ['10_s06_sell_vs_hold', cues.fStreak50 + 20],
+      ['11_s07_two_signals', cues.fSellPierce + 16],
+      ['12_s08_mirror_outro', durationFrames - 18],
     ]
     const stillPaths: string[] = []
     for (const [name, f] of shots) {
@@ -409,7 +409,7 @@ async function main() {
     'utf8',
   )
   await renderHtmlContactSheet(shotBin, seamHtml, seamSheet, 2652, 940)
-  console.log(`Wrote 9-Seam Boundary Contact Sheet -> ${seamSheet}`)
+  console.log(`Wrote ${seamPairs.length}-Seam Boundary Contact Sheet -> ${seamSheet}`)
 
   // 6. Lossless video concat (-c:v copy) -> video-only MP4
   const listFile = path.join(SEG_DIR, 'segments.txt')

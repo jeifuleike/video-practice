@@ -7,6 +7,7 @@
 | 风格 ID | 风格名称 | 适用模式与画幅 | 配乐基调与 BPM | 核心入口 | 视觉参考与来源 |
 | --- | --- | --- | --- | --- | --- |
 | `desk-dossier` | 调查桌与动态档案拼贴风 | 中长片波浪节奏 / 揭秘短视频，16:9（附 9:16 裁剪规则） | 悬疑脉动弦乐与低频节奏，96–118 BPM | [spec.md](desk-dossier/spec.md) · [tokens.ts](desk-dossier/tokens.ts) | 基底素材 [desk-bg.png](../projects/国家队操作复盘/video/public/img/desk-bg.png)，源自 [国家队操作复盘](../projects/国家队操作复盘/design.md) |
+| `phone-holdings-briefing` | 手机持仓页（纯 C） | 财经复盘 / 实盘账单对照短视频，16:9（附 9:16 裁切策略） | 轻快现代电子节拍，108–118 BPM（默认 112 BPM / Em） | [spec.md](phone-holdings-briefing/spec.md) · [tokens.ts](phone-holdings-briefing/tokens.ts) | 定稿首帧 [first-frame.png](phone-holdings-briefing/first-frame.png) · [data-frame.png](phone-holdings-briefing/data-frame.png)，源自 [跟着国家队买卖点](../projects/跟着国家队买卖点/design.md) |
 
 ## 新增风格包约定
 

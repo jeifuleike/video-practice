@@ -2,14 +2,23 @@ import { audioMix, videoSpec } from '../../../tokens'
 import manifestRaw from '../script/full-manifest.json'
 import { fullLines } from '../script/fullScript'
 import type { ScriptLine, SpeechTiming, TtsManifest } from '../script/types'
-import type { SfxCue } from './sampleTimeline'
 
 export const FPS = videoSpec.fps
 export const BAR_SEC = (60 / audioMix.bpm) * 4
 
 const manifest = manifestRaw as TtsManifest
 
-export type FullSfxKind = SfxCue['kind'] | 'down-sweep' | 'cash-chime' | 'outro-sting'
+export type FullSfxKind =
+  | 'whoosh'
+  | 'wipe-whoosh'
+  | 'impact-hit'
+  | 'tick-pop'
+  | 'bass-hit'
+  | 'sonar-pulse'
+  | 'riser-short'
+  | 'down-sweep'
+  | 'cash-chime'
+  | 'outro-sting'
 
 export interface FullSfxCue {
   id: string
@@ -33,7 +42,7 @@ export interface SegmentSpec {
   id: string
   sceneId: string
   act: 1 | 2 | 3 | 4
-  field: 'obsidian' | 'bone'
+  field: 'obsidian'
   startFrame: number
   endFrame: number
   durationFrames: number
@@ -57,67 +66,59 @@ export interface FullSchedule {
   lines: ScheduledFullLine[]
   sfx: FullSfxCue[]
   cues: {
-    // Act I (S01-S03)
-    fStealthBand: number
-    fBig8000: number
-    fQuestionSlam: number
-    fReviewPreview: number
-    fContrastSlam: number
-    fWipeS02: number
-    fDays57: number
-    fAmount6759: number
-    fLoss4: number
-    fSpeed3x: number
-    fWipeS03: number
-    fStateCouncil: number
-    fVolume300: number
-    fCandle417: number
-    fReversal: number
-    fThreeTimes: number
-    // Act II (S04-S06)
-    fS04Start: number
-    fBuy1Date: number
-    fBuy2Date: number
-    fPanicAct: number
-    fTwoPublic: number
-    fTrillionYearEnd: number
-    fS05Start: number
-    fCrash7Pct: number
-    fQuasiFund: number
-    fThreeRounds: number
+    // Act I (S01-S02): Phone holdings underwater -> 11-27 flip red
+    fBuyStart: number
+    fStillDrop: number
+    fAddPos: number
+    fGreen45: number
+    fTrappedQ: number
+    fS02Start: number
+    fNov27Date: number
+    fCouncilPush: number
+    fBigCandle: number
+    fCrossCost: number
+    fFlipRed: number
+    fThreeYearsBridge: number
+    // Act II (S03-S04): Push notifications x3 -> 0 Push silent sell
+    fS03Start: number
+    fHistBuy1: number
+    fHistBuy2: number
+    fTwoPushes: number
+    fHistBuy3: number
     fPeak153T: number
-    fS06Start: number
-    fBuyLoud: number
-    fSellStealth: number
+    fS04Start: number
+    fPhoneQuiet: number
+    fZeroNotice: number
     fOutflow15T: number
     fPierceBase: number
-    // Act III (S07-S08)
-    fS07Start: number
-    fThreeTranches: number
-    fCapital30k: number
-    fJan19Exit: number
-    fVal40929: number
-    fXirr2013: number
-    fSplitJune: number
-    fVal41996: number
-    fXirr1909: number
-    fS08Start: number
+    // Act III (S05-S06): Dual phones PnL calendar (510300.SH 100k)
+    fS05Start: number
+    fYour100k: number
+    fAllInBuy: number
+    fAllIn108: number
+    fAllIn9044: number
+    fTranchesBuy: number
+    fTranches3150: number
+    fTranches77: number
+    fS06Start: number
+    fCycle32m: number
+    fSell147k: number
     fMissSell: number
-    fHoldDec1: number
-    fDrawdown23: number
-    fLeft35398: number
-    fDrop674: number
-    // Act IV (S09-S10)
-    fS09Start: number
-    fBackToOpen: number
-    fMatchesHistory: number
+    fMdd22: number
+    fLost21k: number
+    fStreak50: number
+    fHold3Years: number
+    // Act IV (S07-S08): Two public signals -> Mirror callback outro
+    fS07Start: number
     fTwoSignals: number
     fBuySignal: number
+    fBuyVolume: number
     fSellSignal: number
-    fSharePierce: number
-    fS10Start: number
-    fUnderstandShare: number
-    fCommentHook: number
+    fSellPierce: number
+    fS08Start: number
+    fNowRed: number
+    fGreenChoice: number
+    fWillFollow: number
   }
 }
 
@@ -156,127 +157,95 @@ export function buildFullSchedule(): FullSchedule {
     return { line, entry, clipDurSec }
   }
 
-  // 10 independent 5-20s segments aligned cleanly to 112 BPM musical bars (60 bars = 128.57s / 3857 frames)
-  const rawSegments: {
-    id: string
-    sceneId: string
-    act: 1 | 2 | 3 | 4
-    field: 'obsidian' | 'bone'
-    startFrame: number
-    endFrame: number
-    seamContract: string
-    entryBoundary: string
-    exitBoundary: string
-  }[] = [
+  // 8 independent 10-18.2s segments aligned cleanly to 112 BPM musical bars (54 bars = 115.70s / 3471 frames)
+  const rawSegments: Omit<SegmentSpec, 'durationFrames' | 'startSec' | 'endSec' | 'durationSec'>[] = [
     {
       id: 'Seg-S01',
       sceneId: 'S01',
       act: 1,
       field: 'obsidian',
       startFrame: 0,
-      endFrame: 300,
-      seamContract: '开场淡入',
-      entryBoundary: '暗幕全景 2023.10 起画，HUD 初始 ~0.76万亿',
-      exitBoundary: '3年全景静帧锁止于 2026-11-26（零剧透），HUD ~1.01万亿',
+      endFrame: 386,
+      seamContract: '单手机淡入起手',
+      entryBoundary: '深石墨舞台单手机淡入，10-13 起日K推进',
+      exitBoundary: '锁止于 11-26 浮亏 -198.9亿 / -3.81% 零剧透静帧',
     },
     {
       id: 'Seg-S02',
       sceneId: 'S02',
       act: 1,
       field: 'obsidian',
-      startFrame: 300,
-      endFrame: 670,
-      seamContract: '静默推镜起手',
-      entryBoundary: '首帧像素一致承接 S01 静帧，0-12 帧气口内推镜入 60 天 K 线',
-      exitBoundary: '60天 K 线停在 11-26（第57根）水下浮亏 -3.8% 静帧',
+      startFrame: 386,
+      endFrame: 836,
+      seamContract: '同机无缝续接',
+      entryBoundary: '像素一致承接 S01 末帧，国常会快讯滑出、11-27 翻红',
+      exitBoundary: '翻红 +10.1亿 定格并切出前三年复盘引子',
     },
     {
       id: 'Seg-S03',
       sceneId: 'S03',
-      act: 1,
+      act: 2,
       field: 'obsidian',
-      startFrame: 670,
-      endFrame: 1125,
-      seamContract: '同图无缝续接',
-      entryBoundary: '左侧 60 天 K 线锁止 11-26 不动，右侧 0-10 帧柔和换卡',
-      exitBoundary: '11-27 巨阳穿破成本线收于 12-01 转盈态，HUD 朱红 ~1.05万亿+',
+      startFrame: 836,
+      endFrame: 1286,
+      seamContract: '柔和跨幕溶切',
+      entryBoundary: '0-12 帧由 S02 末帧平滑溶入历史持仓手机与推送舞台',
+      exitBoundary: '3 条白色公告推送定格，手机底仓满格 1.53 万亿',
     },
     {
       id: 'Seg-S04',
       sceneId: 'S04',
       act: 2,
-      field: 'bone',
-      startFrame: 1125,
-      endFrame: 1463,
-      seamContract: '柔和跨幕切换',
-      entryBoundary: '0-12 帧从 S03 暗幕平滑溶入骨白档案幕，展开前三年复盘主图',
-      exitBoundary: '3年曲线止于 2024-12-31（3935点），HUD 朱红 1.05万亿 / +16%',
+      field: 'obsidian',
+      startFrame: 1286,
+      endFrame: 1704,
+      seamContract: '同机静默反转',
+      entryBoundary: '像素一致承接 S03 末帧，推送退暗、虚线框 0 条推送亮起',
+      exitBoundary: '手机锁屏零通知、在市规模滑落至 ~0.30 万亿跌穿底仓',
     },
     {
       id: 'Seg-S05',
       sceneId: 'S05',
-      act: 2,
-      field: 'bone',
-      startFrame: 1463,
-      endFrame: 1800,
-      seamContract: '同图无缝续接',
-      entryBoundary: '同一张 3 年曲线无缝续接 2024-12-31，HUD 保持 1.05万亿',
-      exitBoundary: '3年曲线止于 2025-12-31（4630点），底仓峰值 1.53万亿 / +31%',
+      act: 3,
+      field: 'obsidian',
+      startFrame: 1704,
+      endFrame: 2218,
+      seamContract: '柔和跨幕溶切',
+      entryBoundary: '0-12 帧由 S04 末帧平滑展开双手机并排 510300.SH 收益日历',
+      exitBoundary: '左右 12 个月红绿日历定格（108 天/-9,044 vs 77 天/-3,150）',
     },
     {
       id: 'Seg-S06',
       sceneId: 'S06',
-      act: 2,
+      act: 3,
       field: 'obsidian',
-      startFrame: 1800,
-      endFrame: 2105,
-      seamContract: '同图极性渐变',
-      entryBoundary: '3年曲线锁止 2025-12-31，0-12 帧底色与 HUD 从骨白平滑熔为炭黑',
-      exitBoundary: '3年曲线抵达 2026-06-30（4979点），底仓跌穿至 ~0.30万亿冰蓝落袋态',
+      startFrame: 2218,
+      endFrame: 2764,
+      seamContract: '同台无缝续接',
+      entryBoundary: '双手机保持原位，右下卖法对比卡展开并聚焦连绿 50 天',
+      exitBoundary: '¥147,495 vs ¥126,078 与 32 个月周期标尺定格',
     },
     {
       id: 'Seg-S07',
       sceneId: 'S07',
-      act: 3,
+      act: 4,
       field: 'obsidian',
-      startFrame: 2105,
-      endFrame: 2684,
-      seamContract: '柔和跨幕切换',
-      entryBoundary: '同炭黑底色 0-12 帧平滑切换至三万块实算账本，HUD 锚定不动',
-      exitBoundary: '三栏账本左两栏定格 20.13% / 19.09%，右栏保留漏卖悬念位',
+      startFrame: 2764,
+      endFrame: 3150,
+      seamContract: '柔和跨幕溶切',
+      entryBoundary: '0-12 帧由 S06 末帧平滑收拢回单手机公开信号备忘清单',
+      exitBoundary: '买/卖两条公开信号依次勾选定格',
     },
     {
       id: 'Seg-S08',
       sceneId: 'S08',
-      act: 3,
-      field: 'obsidian',
-      startFrame: 2684,
-      endFrame: 3086,
-      seamContract: '同图无缝续接',
-      entryBoundary: '保留左栏 20.13%/19.09% 参照锚，右侧原位展开 2026 下半年回撤曲线',
-      exitBoundary: '回撤曲线落地 -22.95%（3898点）与 6.74% 对比定格',
-    },
-    {
-      id: 'Seg-S09',
-      sceneId: 'S09',
-      act: 4,
-      field: 'bone',
-      startFrame: 3086,
-      endFrame: 3552,
-      seamContract: '柔和跨幕切换',
-      entryBoundary: '0-12 帧由炭黑平滑溶回骨白亮幕，HUD 切回当下 ~1.05万亿+',
-      exitBoundary: '红蓝双公开信号卡片完整定格（官宣放量 vs 天量赎回跌穿底仓）',
-    },
-    {
-      id: 'Seg-S10',
-      sceneId: 'S10',
       act: 4,
       field: 'obsidian',
-      startFrame: 3552,
-      endFrame: 3857,
-      seamContract: '柔和跨幕切换',
-      entryBoundary: '0-12 帧由骨白平滑溶入炭黑尾卡，居中金句起手',
-      exitBoundary: '评论钩子与合规口径注脚定格，精确落 Bar 60 干净收拍',
+      startFrame: 3150,
+      endFrame: 3471,
+      seamContract: '同机镜像收束',
+      entryBoundary: '单手机切回当下翻红 + 绿日历镜像，右侧展开互动尾卡',
+      exitBoundary: '评论互动条与合规注脚定格，精确落 Bar 54 干净收拍',
     },
   ]
 
@@ -292,30 +261,29 @@ export function buildFullSchedule(): FullSchedule {
   const durationSec = durationFrames / FPS
 
   const starts: Record<string, number> = {
-    's01-01': 0.25,
-    's01-02': 3.92,
-    's01-03': 6.72,
-    's02-01': 10.45,
-    's02-02': 16.66,
-    's03-01': 22.6,
-    's03-02': 28.15,
-    's03-03': 33.55,
-    's04-01': 37.9,
-    's04-02': 43.3,
-    's05-01': 48.88,
-    's05-02': 54.58,
-    's06-01': 60.45,
-    's06-02': 64.45,
-    's07-01': 70.48,
-    's07-02': 74.82,
-    's07-03': 81.9,
-    's08-01': 89.68,
-    's08-02': 94.12,
-    's09-01': 103.3,
-    's09-02': 108.65,
-    's09-03': 114.12,
-    's10-01': 118.82,
-    's10-02': 122.96,
+    's01-01': 0.3,
+    's01-02': 4.05,
+    's01-03': 8.75,
+    's02-01': 13.15,
+    's02-02': 17.9,
+    's02-03': 23.35,
+    's03-01': 28.2,
+    's03-02': 32.75,
+    's03-03': 37.35,
+    's04-01': 43.25,
+    's04-02': 47.35,
+    's04-03': 52.25,
+    's05-01': 57.2,
+    's05-02': 61.8,
+    's05-03': 68.05,
+    's06-01': 74.25,
+    's06-02': 79.85,
+    's06-03': 86.15,
+    's07-01': 92.5,
+    's07-02': 96.5,
+    's07-03': 100.45,
+    's08-01': 105.4,
+    's08-02': 109.2,
   }
 
   const lines: ScheduledFullLine[] = fullLines.map(base => {
@@ -367,124 +335,103 @@ export function buildFullSchedule(): FullSchedule {
     return l.startSec + findWordOffset(l.speech, needle, fallback)
   }
 
-  const s02StartFrame = 306
+  const s02StartFrame = segByScene.get('S02')!.startFrame
   const s02StartSec = s02StartFrame / FPS
-  const s03StartFrame = 675
+  const s03StartFrame = segByScene.get('S03')!.startFrame
   const s03StartSec = s03StartFrame / FPS
 
-  const tStealthBand = at('s01-01', '悄悄', 0.45)
-  const tBig8000 = at('s01-01', '八千亿', 0.78)
-  const tQuestionSlam = at('s01-02', '明确', 0.25)
-  const tReviewPreview = at('s01-03', '前', 0.22)
-  const tContrastSlam = at('s01-03', '反差', 0.78)
-  const tDays57 = at('s02-01', '五十七', 0.28)
-  const tAmount6759 = at('s02-01', '六千七百五十九点六亿', 0.66)
-  const tLoss4 = at('s02-02', '浮亏', 0.26)
-  const tSpeed3x = at('s02-02', '三', 0.9)
-  const tStateCouncil = at('s03-01', '国常', 0.25)
-  const tVolume300 = at('s03-01', '三百亿', 0.85)
-  const tCandle417 = at('s03-02', '百分之四点一七', 0.25)
-  const tReversal = at('s03-02', '反转', 0.48)
-  const tThreeTimes = at('s03-03', '早', 0.62)
+  // Word-synced event timestamps
+  const tBuyStart = at('s01-01', '开始', 0.2)
+  const tStillDrop = at('s01-01', '指数', 0.65)
+  const tAddPos = at('s01-02', '一笔笔', 0.16)
+  const tGreen45 = at('s01-02', '四十五', 0.76)
+  const tTrappedQ = at('s01-03', '被套', 0.68)
+
+  const tNov27Date = at('s02-01', '十一月', 0.15)
+  const tCouncilPush = at('s02-01', '快讯', 0.68)
+  const tBigCandle = at('s02-02', '大阳线', 0.12)
+  const tCrossCost = at('s02-02', '成本', 0.38)
+  const tFlipRed = at('s02-02', '翻红', 0.85)
+  const tThreeYearsBridge = at('s02-03', '前三年', 0.4)
+
+  const tHistBuy1 = at('s03-01', '二三年', 0.05)
+  const tHistBuy2 = at('s03-01', '二四年', 0.38)
+  const tTwoPushes = at('s03-02', '两次', 0.2)
+  const tHistBuy3 = at('s03-03', '四月', 0.15)
+  const tPeak153T = at('s03-03', '一点五三万亿', 0.72)
 
   const tS04Start = segByScene.get('S04')!.startSec
-  const tBuy1Date = at('s04-01', '十月', 0.15)
-  const tBuy2Date = at('s04-01', '二四年', 0.35)
-  const tPanicAct = at('s04-01', '慌', 0.8)
-  const tTwoPublic = at('s04-02', '公开', 0.22)
-  const tTrillionYearEnd = at('s04-02', '万亿', 0.85)
+  const tPhoneQuiet = at('s04-01', '安静', 0.76)
+  const tZeroNotice = at('s04-02', '公告', 0.32)
+  const tOutflow15T = at('s04-02', '一点五万亿', 0.72)
+  const tPierceBase = at('s04-03', '卖穿', 0.78)
 
   const tS05Start = segByScene.get('S05')!.startSec
-  const tCrash7Pct = at('s05-01', '暴跌', 0.22)
-  const tQuasiFund = at('s05-01', '平准', 0.78)
-  const tThreeRounds = at('s05-02', '三轮', 0.08)
-  const tPeak153T = at('s05-02', '一点五三万亿', 0.68)
+  const tYour100k = at('s05-01', '十万', 0.16)
+  const tAllInBuy = at('s05-02', '打满', 0.24)
+  const tAllIn108 = at('s05-02', '一百零八', 0.5)
+  const tAllIn9044 = at('s05-02', '九千', 0.88)
+  const tTranchesBuy = at('s05-03', '三', 0.14)
+  const tTranches3150 = at('s05-03', '三千一', 0.56)
+  const tTranches77 = at('s05-03', '七十七天', 0.78)
 
   const tS06Start = segByScene.get('S06')!.startSec
-  const tBuyLoud = at('s06-01', '敲锣', 0.25)
-  const tSellStealth = at('s06-01', '隐身', 0.8)
-  const tOutflow15T = at('s06-02', '一点五万亿', 0.38)
-  const tPierceBase = at('s06-02', '卖穿', 0.86)
+  const tCycle32m = at('s06-01', '三十二', 0.38)
+  const tSell147k = at('s06-01', '十四万七', 0.78)
+  const tMissSell = at('s06-02', '卖点', 0.16)
+  const tMdd22 = at('s06-02', '百分之二十二', 0.44)
+  const tLost21k = at('s06-02', '两万一', 0.86)
+  const tStreak50 = at('s06-03', '五十', 0.55)
+  const tHold3Years = at('s06-03', '三', 0.86)
 
   const tS07Start = segByScene.get('S07')!.startSec
-  const tThreeTranches = at('s07-01', '一万', 0.35)
-  const tCapital30k = at('s07-01', '三万', 0.55)
-  const tJan19Exit = at('s07-02', '全退', 0.16)
-  const tVal40929 = at('s07-02', '四万零九百二十九', 0.34)
-  const tXirr2013 = at('s07-02', '百分之二十点一三', 0.74)
-  const tSplitJune = at('s07-03', '六月', 0.14)
-  const tVal41996 = at('s07-03', '四万一千九百九十六', 0.32)
-  const tXirr1909 = at('s07-03', '百分之十九点零九', 0.76)
+  const tTwoSignals = at('s07-01', '公开', 0.72)
+  const tBuySignal = at('s07-02', '官宣', 0.36)
+  const tBuyVolume = at('s07-02', '放量', 0.84)
+  const tSellSignal = at('s07-03', '赎回', 0.42)
+  const tSellPierce = at('s07-03', '跌穿', 0.74)
 
   const tS08Start = segByScene.get('S08')!.startSec
-  const tMissSell = at('s08-01', '卖点', 0.28)
-  const tHoldDec1 = at('s08-01', '十二月', 0.65)
-  const tDrawdown23 = at('s08-02', '百分之二十三', 0.1)
-  const tLeft35398 = at('s08-02', '三万五千三百九十八', 0.38)
-  const tDrop674 = at('s08-02', '百分之六点七四', 0.8)
-
-  const tS09Start = segByScene.get('S09')!.startSec
-  const tBackToOpen = at('s09-01', '扫货', 0.36)
-  const tMatchesHistory = at('s09-01', '历史', 0.8)
-  const tTwoSignals = at('s09-02', '公开', 0.44)
-  const tBuySignal = at('s09-02', '放量', 0.86)
-  const tSellSignal = at('s09-03', '赎回', 0.32)
-  const tSharePierce = at('s09-03', '跌穿', 0.7)
-
-  const tS10Start = segByScene.get('S10')!.startSec
-  const tUnderstandShare = at('s10-01', '份额', 0.16)
-  const tCommentHook = at('s10-02', '发车', 0.5)
+  const tNowRed = at('s08-01', '翻红', 0.4)
+  const tGreenChoice = at('s08-02', '绿色', 0.32)
+  const tWillFollow = at('s08-02', '愿意', 0.8)
 
   const muffleWindows: [number, number][] = [
-    [s03StartSec - 1.6, s03StartSec],
-    [tS06Start - 1.4, tS06Start],
-    [tXirr2013 - 1.15, tXirr2013],
-    [tDrop674 - 1.05, tDrop674],
+    [tTrappedQ + 0.4, s02StartSec],
+    [tS04Start - 0.85, tPhoneQuiet + 0.55],
+    [tLost21k - 0.8, tStreak50],
   ]
 
   const rawSfx: Omit<FullSfxCue, 'frame'>[] = [
-    { id: 'sfx-open-whoosh', kind: 'whoosh', timeSec: 0.02, gain: 0.46 },
-    { id: 'sfx-8000-impact', kind: 'impact-hit', timeSec: tBig8000, gain: 0.7 },
-    { id: 'sfx-question-tick', kind: 'tick-pop', timeSec: tQuestionSlam, gain: 0.54 },
-    { id: 'sfx-contrast-bass', kind: 'bass-hit', timeSec: tContrastSlam, gain: 0.74 },
-    { id: 'sfx-s02-zoom', kind: 'wipe-whoosh', timeSec: s02StartSec - 0.14, gain: 0.34 },
-    { id: 'sfx-57d-sonar', kind: 'sonar-pulse', timeSec: tDays57, gain: 0.48 },
-    { id: 'sfx-6759-tick', kind: 'tick-pop', timeSec: tAmount6759, gain: 0.6 },
-    { id: 'sfx-loss4-sonar', kind: 'sonar-pulse', timeSec: tLoss4, gain: 0.52 },
-    { id: 'sfx-3x-tick', kind: 'tick-pop', timeSec: tSpeed3x, gain: 0.62 },
-    { id: 'sfx-s03-riser', kind: 'riser-short', timeSec: s03StartSec - 1.35, gain: 0.44 },
-    { id: 'sfx-300b-impact', kind: 'impact-hit', timeSec: tVolume300, gain: 0.72 },
-    { id: 'sfx-417-bass', kind: 'bass-hit', timeSec: tCandle417, gain: 0.84 },
-    { id: 'sfx-reversal-tick', kind: 'tick-pop', timeSec: tReversal, gain: 0.66 },
-    { id: 'sfx-3times-tick', kind: 'tick-pop', timeSec: tThreeTimes, gain: 0.56 },
-    { id: 'sfx-s04-enter', kind: 'wipe-whoosh', timeSec: tS04Start, gain: 0.36 },
-    { id: 'sfx-buy1-tick', kind: 'tick-pop', timeSec: tBuy1Date, gain: 0.56 },
-    { id: 'sfx-buy2-tick', kind: 'tick-pop', timeSec: tBuy2Date, gain: 0.58 },
-    { id: 'sfx-trillion-impact', kind: 'impact-hit', timeSec: tTrillionYearEnd, gain: 0.72 },
-    { id: 'sfx-crash7-down', kind: 'down-sweep', timeSec: tCrash7Pct, gain: 0.56 },
-    { id: 'sfx-quasi-impact', kind: 'impact-hit', timeSec: tQuasiFund, gain: 0.74 },
-    { id: 'sfx-153t-bass', kind: 'bass-hit', timeSec: tPeak153T, gain: 0.8 },
-    { id: 'sfx-s06-riser', kind: 'riser-short', timeSec: tS06Start - 1.35, gain: 0.46 },
-    { id: 'sfx-stealth-sonar', kind: 'sonar-pulse', timeSec: tSellStealth, gain: 0.58 },
-    { id: 'sfx-15t-down', kind: 'down-sweep', timeSec: tOutflow15T, gain: 0.64 },
-    { id: 'sfx-pierce-bass', kind: 'bass-hit', timeSec: tPierceBase, gain: 0.76 },
+    { id: 'sfx-open-whoosh', kind: 'whoosh', timeSec: 0.05, gain: 0.42 },
+    { id: 'sfx-buy-tick', kind: 'tick-pop', timeSec: tBuyStart, gain: 0.46 },
+    { id: 'sfx-green45-sonar', kind: 'sonar-pulse', timeSec: tGreen45, gain: 0.54 },
+    { id: 'sfx-council-push', kind: 'tick-pop', timeSec: tCouncilPush, gain: 0.64 },
+    { id: 'sfx-cross-bass', kind: 'bass-hit', timeSec: tCrossCost, gain: 0.78 },
+    { id: 'sfx-flip-chime', kind: 'cash-chime', timeSec: tFlipRed, gain: 0.72 },
+    { id: 'sfx-s03-enter', kind: 'wipe-whoosh', timeSec: s03StartSec, gain: 0.34 },
+    { id: 'sfx-push1-tick', kind: 'tick-pop', timeSec: tTwoPushes, gain: 0.58 },
+    { id: 'sfx-push2-tick', kind: 'tick-pop', timeSec: tTwoPushes + 0.55, gain: 0.6 },
+    { id: 'sfx-push3-tick', kind: 'tick-pop', timeSec: tHistBuy3, gain: 0.62 },
+    { id: 'sfx-153t-impact', kind: 'impact-hit', timeSec: tPeak153T, gain: 0.74 },
+    { id: 'sfx-s04-riser', kind: 'riser-short', timeSec: tS04Start - 0.9, gain: 0.4 },
+    { id: 'sfx-quiet-sonar', kind: 'sonar-pulse', timeSec: tPhoneQuiet, gain: 0.56 },
+    { id: 'sfx-outflow-down', kind: 'down-sweep', timeSec: tOutflow15T, gain: 0.64 },
+    { id: 'sfx-pierce-bass', kind: 'bass-hit', timeSec: tPierceBase, gain: 0.74 },
+    { id: 'sfx-s05-enter', kind: 'wipe-whoosh', timeSec: tS05Start, gain: 0.36 },
+    { id: 'sfx-allin-down', kind: 'down-sweep', timeSec: tAllIn9044, gain: 0.62 },
+    { id: 'sfx-tranches-tick', kind: 'tick-pop', timeSec: tTranches3150, gain: 0.6 },
+    { id: 'sfx-tranches-chime', kind: 'cash-chime', timeSec: tTranches77, gain: 0.56 },
+    { id: 'sfx-147k-chime', kind: 'cash-chime', timeSec: tSell147k, gain: 0.72 },
+    { id: 'sfx-147k-bass', kind: 'bass-hit', timeSec: tSell147k, gain: 0.74 },
+    { id: 'sfx-mdd22-down', kind: 'down-sweep', timeSec: tMdd22, gain: 0.64 },
+    { id: 'sfx-streak50-sonar', kind: 'sonar-pulse', timeSec: tStreak50, gain: 0.54 },
+    { id: 'sfx-3y-impact', kind: 'impact-hit', timeSec: tHold3Years, gain: 0.66 },
     { id: 'sfx-s07-enter', kind: 'wipe-whoosh', timeSec: tS07Start, gain: 0.34 },
-    { id: 'sfx-30k-tick', kind: 'tick-pop', timeSec: tCapital30k, gain: 0.56 },
-    { id: 'sfx-40929-tick', kind: 'tick-pop', timeSec: tVal40929, gain: 0.62 },
-    { id: 'sfx-2013-riser', kind: 'riser-short', timeSec: tXirr2013 - 1.15, gain: 0.42 },
-    { id: 'sfx-2013-chime', kind: 'cash-chime', timeSec: tXirr2013, gain: 0.74 },
-    { id: 'sfx-2013-bass', kind: 'bass-hit', timeSec: tXirr2013, gain: 0.78 },
-    { id: 'sfx-1909-tick', kind: 'tick-pop', timeSec: tXirr1909, gain: 0.6 },
-    { id: 'sfx-s08-sonar', kind: 'sonar-pulse', timeSec: tMissSell, gain: 0.5 },
-    { id: 'sfx-23dd-down', kind: 'down-sweep', timeSec: tDrawdown23, gain: 0.68 },
-    { id: 'sfx-674-bass', kind: 'bass-hit', timeSec: tDrop674, gain: 0.82 },
-    { id: 'sfx-s09-enter', kind: 'wipe-whoosh', timeSec: tS09Start, gain: 0.36 },
-    { id: 'sfx-match-impact', kind: 'impact-hit', timeSec: tMatchesHistory, gain: 0.64 },
-    { id: 'sfx-buysig-tick', kind: 'tick-pop', timeSec: tBuySignal, gain: 0.6 },
-    { id: 'sfx-sellsig-tick', kind: 'tick-pop', timeSec: tSellSignal, gain: 0.6 },
-    { id: 'sfx-s10-enter', kind: 'wipe-whoosh', timeSec: tS10Start, gain: 0.34 },
-    { id: 'sfx-share-chime', kind: 'cash-chime', timeSec: tUnderstandShare, gain: 0.58 },
-    { id: 'sfx-outro-sting', kind: 'outro-sting', timeSec: durationSec - 1.25, gain: 0.66 },
+    { id: 'sfx-buysig-tick', kind: 'tick-pop', timeSec: tBuySignal, gain: 0.58 },
+    { id: 'sfx-sellsig-tick', kind: 'tick-pop', timeSec: tSellSignal, gain: 0.58 },
+    { id: 'sfx-s08-chime', kind: 'cash-chime', timeSec: tNowRed, gain: 0.56 },
+    { id: 'sfx-outro-sting', kind: 'outro-sting', timeSec: durationSec - 1.4, gain: 0.64 },
   ]
 
   cachedSchedule = {
@@ -499,63 +446,55 @@ export function buildFullSchedule(): FullSchedule {
     lines,
     sfx: rawSfx.map(s => ({ ...s, frame: secToFrame(s.timeSec) })),
     cues: {
-      fStealthBand: secToFrame(tStealthBand),
-      fBig8000: secToFrame(tBig8000),
-      fQuestionSlam: secToFrame(tQuestionSlam),
-      fReviewPreview: secToFrame(tReviewPreview),
-      fContrastSlam: secToFrame(tContrastSlam),
-      fWipeS02: s02StartFrame,
-      fDays57: secToFrame(tDays57),
-      fAmount6759: secToFrame(tAmount6759),
-      fLoss4: secToFrame(tLoss4),
-      fSpeed3x: secToFrame(tSpeed3x),
-      fWipeS03: s03StartFrame,
-      fStateCouncil: secToFrame(tStateCouncil),
-      fVolume300: secToFrame(tVolume300),
-      fCandle417: secToFrame(tCandle417),
-      fReversal: secToFrame(tReversal),
-      fThreeTimes: secToFrame(tThreeTimes),
-      fS04Start: secToFrame(tS04Start),
-      fBuy1Date: secToFrame(tBuy1Date),
-      fBuy2Date: secToFrame(tBuy2Date),
-      fPanicAct: secToFrame(tPanicAct),
-      fTwoPublic: secToFrame(tTwoPublic),
-      fTrillionYearEnd: secToFrame(tTrillionYearEnd),
-      fS05Start: secToFrame(tS05Start),
-      fCrash7Pct: secToFrame(tCrash7Pct),
-      fQuasiFund: secToFrame(tQuasiFund),
-      fThreeRounds: secToFrame(tThreeRounds),
+      fBuyStart: secToFrame(tBuyStart),
+      fStillDrop: secToFrame(tStillDrop),
+      fAddPos: secToFrame(tAddPos),
+      fGreen45: secToFrame(tGreen45),
+      fTrappedQ: secToFrame(tTrappedQ),
+      fS02Start: s02StartFrame,
+      fNov27Date: secToFrame(tNov27Date),
+      fCouncilPush: secToFrame(tCouncilPush),
+      fBigCandle: secToFrame(tBigCandle),
+      fCrossCost: secToFrame(tCrossCost),
+      fFlipRed: secToFrame(tFlipRed),
+      fThreeYearsBridge: secToFrame(tThreeYearsBridge),
+      fS03Start: s03StartFrame,
+      fHistBuy1: secToFrame(tHistBuy1),
+      fHistBuy2: secToFrame(tHistBuy2),
+      fTwoPushes: secToFrame(tTwoPushes),
+      fHistBuy3: secToFrame(tHistBuy3),
       fPeak153T: secToFrame(tPeak153T),
-      fS06Start: secToFrame(tS06Start),
-      fBuyLoud: secToFrame(tBuyLoud),
-      fSellStealth: secToFrame(tSellStealth),
+      fS04Start: secToFrame(tS04Start),
+      fPhoneQuiet: secToFrame(tPhoneQuiet),
+      fZeroNotice: secToFrame(tZeroNotice),
       fOutflow15T: secToFrame(tOutflow15T),
       fPierceBase: secToFrame(tPierceBase),
-      fS07Start: secToFrame(tS07Start),
-      fThreeTranches: secToFrame(tThreeTranches),
-      fCapital30k: secToFrame(tCapital30k),
-      fJan19Exit: secToFrame(tJan19Exit),
-      fVal40929: secToFrame(tVal40929),
-      fXirr2013: secToFrame(tXirr2013),
-      fSplitJune: secToFrame(tSplitJune),
-      fVal41996: secToFrame(tVal41996),
-      fXirr1909: secToFrame(tXirr1909),
-      fS08Start: secToFrame(tS08Start),
+      fS05Start: secToFrame(tS05Start),
+      fYour100k: secToFrame(tYour100k),
+      fAllInBuy: secToFrame(tAllInBuy),
+      fAllIn108: secToFrame(tAllIn108),
+      fAllIn9044: secToFrame(tAllIn9044),
+      fTranchesBuy: secToFrame(tTranchesBuy),
+      fTranches3150: secToFrame(tTranches3150),
+      fTranches77: secToFrame(tTranches77),
+      fS06Start: secToFrame(tS06Start),
+      fCycle32m: secToFrame(tCycle32m),
+      fSell147k: secToFrame(tSell147k),
       fMissSell: secToFrame(tMissSell),
-      fHoldDec1: secToFrame(tHoldDec1),
-      fDrawdown23: secToFrame(tDrawdown23),
-      fLeft35398: secToFrame(tLeft35398),
-      fDrop674: secToFrame(tDrop674),
-      fS09Start: secToFrame(tS09Start),
-      fBackToOpen: secToFrame(tBackToOpen),
-      fMatchesHistory: secToFrame(tMatchesHistory),
+      fMdd22: secToFrame(tMdd22),
+      fLost21k: secToFrame(tLost21k),
+      fStreak50: secToFrame(tStreak50),
+      fHold3Years: secToFrame(tHold3Years),
+      fS07Start: secToFrame(tS07Start),
       fTwoSignals: secToFrame(tTwoSignals),
       fBuySignal: secToFrame(tBuySignal),
+      fBuyVolume: secToFrame(tBuyVolume),
       fSellSignal: secToFrame(tSellSignal),
-      fSharePierce: secToFrame(tSharePierce),
-      fS10Start: secToFrame(tS10Start),
-      fUnderstandShare: secToFrame(tUnderstandShare),
-      fCommentHook: secToFrame(tCommentHook),
+      fSellPierce: secToFrame(tSellPierce),
+      fS08Start: secToFrame(tS08Start),
+      fNowRed: secToFrame(tNowRed),
+      fGreenChoice: secToFrame(tGreenChoice),
+      fWillFollow: secToFrame(tWillFollow),
     },
   }
   return cachedSchedule
