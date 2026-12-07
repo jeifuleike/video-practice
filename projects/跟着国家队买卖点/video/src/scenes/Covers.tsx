@@ -2,13 +2,16 @@ import React from 'react'
 import { AbsoluteFill } from 'remotion'
 import { fonts, phoneTheme } from '../../../tokens'
 import { PhoneShell } from '../components/PhoneShell'
-import { PnlCalendar } from '../components/PnlCalendar'
+import { ProfitCurveChart } from '../components/ProfitCurveChart'
 import { etf510300Data } from '../data/marketData'
 
 const btA = etf510300Data.backtests.allInFollowSell
-const btB = etf510300Data.backtests.tranchesFollowSell
-const btBHold = etf510300Data.backtests.tranchesHoldDec01
+const btPyr = etf510300Data.backtests.pyramid235FollowSell
+const btPyrHold = etf510300Data.backtests.pyramid235HoldDec01
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US')
+const lossCutPct = Math.round((1 - Math.abs(btPyr.worstPnlYuan) / Math.abs(btA.worstPnlYuan)) * 100)
+const extraProfit = btPyr.profitYuan - btA.profitYuan
+const pyrBuyDates = btPyr.trades.buys.map(b => b.date)
 
 export const Cover16x9: React.FC = () => (
   <AbsoluteFill
@@ -33,13 +36,13 @@ export const Cover16x9: React.FC = () => (
       }}
     />
 
-    {/* Left Phone Visual Anchor */}
-    <PhoneShell left={110} top={68} width={510} height={944} timeStr="15:00">
-      <div style={{ padding: '10px 22px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 26, fontWeight: 900, color: phoneTheme.inkOnScreen }}>510300.SH 收益日历</span>
+    {/* Left Phone Visual Anchor: 2-3-5 Pyramid Real-Time Profit Curve */}
+    <PhoneShell left={106} top={64} width={520} height={952} timeStr="15:00">
+      <div style={{ padding: '8px 22px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+        <span style={{ fontSize: 25, fontWeight: 900, color: phoneTheme.inkOnScreen }}>510300.SH 收益曲线</span>
         <span
           style={{
-            fontSize: 19,
+            fontSize: 18,
             fontWeight: 800,
             padding: '3px 10px',
             borderRadius: 8,
@@ -47,27 +50,84 @@ export const Cover16x9: React.FC = () => (
             color: '#C82333',
           }}
         >
-          10万实算
+          2-3-5 条件单
         </span>
       </div>
       <div
         style={{
           margin: '8px 18px',
-          padding: '18px 22px',
+          padding: '16px 20px',
           borderRadius: 20,
           backgroundColor: '#FFFFFF',
           boxShadow: '0 4px 14px rgba(15,23,42,0.06)',
+          flexShrink: 0,
         }}
       >
-        <div style={{ fontSize: 20, color: '#64748B', fontWeight: 700 }}>一把打满 vs 分三笔买 · 最深浮亏</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 19, color: '#64748B', fontWeight: 700 }}>
+          <span>一把打满 vs 2-3-5 最深浮亏</span>
+          <span style={{ color: '#0F7A4D', fontWeight: 900 }}>少亏 {lossCutPct}%</span>
+        </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 }}>
-          <span style={{ fontSize: 46, fontWeight: 900, color: phoneTheme.downOnLight }}>−¥{fmt(Math.abs(btA.worstPnlYuan))}</span>
-          <span style={{ fontSize: 24, color: '#94A3B8', fontWeight: 800 }}>vs</span>
-          <span style={{ fontSize: 46, fontWeight: 900, color: '#0F7A4D' }}>−¥{fmt(Math.abs(btB.worstPnlYuan))}</span>
+          <span style={{ fontSize: 44, fontWeight: 900, color: phoneTheme.downOnLight }}>−¥{fmt(Math.abs(btA.worstPnlYuan))}</span>
+          <span style={{ fontSize: 22, color: '#94A3B8', fontWeight: 800 }}>vs</span>
+          <span style={{ fontSize: 44, fontWeight: 900, color: '#0F7A4D' }}>−¥{fmt(Math.abs(btPyr.worstPnlYuan))}</span>
+        </div>
+        <div
+          style={{
+            marginTop: 10,
+            paddingTop: 8,
+            borderTop: `1px solid ${phoneTheme.dividerOnScreen}`,
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: 18,
+            fontWeight: 700,
+            color: '#64748B',
+          }}
+        >
+          <span>
+            跟卖 <b style={{ color: phoneTheme.upOnLight }}>¥{fmt(btPyr.endValYuan)}</b>
+          </span>
+          <span>
+            较打满 <b style={{ color: phoneTheme.upOnLight }}>+¥{fmt(extraProfit)}</b>
+          </span>
         </div>
       </div>
-      <div style={{ margin: '6px 18px 0', padding: '16px 0 14px', borderRadius: 20, backgroundColor: '#FFFFFF' }}>
-        <PnlCalendar dailyPnl={btA.dailyPnl} revealMonths={12} />
+      <div
+        style={{
+          margin: '4px 18px 14px',
+          padding: '14px 10px 10px',
+          borderRadius: 20,
+          backgroundColor: '#FFFFFF',
+          boxShadow: '0 4px 14px rgba(15,23,42,0.05)',
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 10px', fontSize: 17, fontWeight: 800, color: '#475569' }}>
+          <span>3年实盘盈亏 · 10万本金</span>
+          <span style={{ color: '#A37416' }}>┅ ¥0 回本线</span>
+        </div>
+        <ProfitCurveChart
+          idPrefix="cover-pyr"
+          series={btPyr.dailyPnl}
+          visibleFloat={btPyr.dailyPnl.length}
+          holdSeries={btPyrHold.dailyPnl}
+          holdVisibleFloat={btPyrHold.dailyPnl.length}
+          buyDates={pyrBuyDates}
+          minVal={-12000}
+          maxVal={70000}
+          yTicks={[-10000, 0, 20000, 40000, 65000]}
+          xTickDates={['2023-10-24', '2024-10-08', '2025-10-09', '2026-12-01']}
+          worstPin={{ date: btPyr.worstDate, pnl: btPyr.worstPnlYuan, label: '最深 -2,802' }}
+          width={436}
+          height={430}
+        />
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 10px', fontSize: 17, fontWeight: 700, color: '#64748B' }}>
+          <span>红虚线 = 跟着卖</span>
+          <span>灰虚线 = 漏卖死拿</span>
+        </div>
       </div>
     </PhoneShell>
 
@@ -106,8 +166,8 @@ export const Cover16x9: React.FC = () => (
         <div style={{ fontSize: 126, fontWeight: 900, lineHeight: 1.08, letterSpacing: '-3px', color: '#FFFFFF' }}>
           连国家队都会<span style={{ color: phoneTheme.downOnDark }}>被套</span>？
         </div>
-        <div style={{ fontSize: 82, fontWeight: 900, lineHeight: 1.15, marginTop: 16, color: phoneTheme.goldOnDark }}>
-          10万实算它三年买卖点
+        <div style={{ fontSize: 58, fontWeight: 900, lineHeight: 1.15, marginTop: 18, color: phoneTheme.goldOnDark, whiteSpace: 'nowrap' }}>
+          2-3-5 条件单 · 少亏69% 多赚1万+
         </div>
       </div>
 
@@ -121,8 +181,8 @@ export const Cover16x9: React.FC = () => (
             borderTop: `8px solid ${phoneTheme.upOnDark}`,
           }}
         >
-          <div style={{ fontSize: 28, fontWeight: 800, color: '#FCA5A5' }}>分三笔买 + 跟着卖</div>
-          <div style={{ fontSize: 72, fontWeight: 900, color: '#FFFFFF', marginTop: 8 }}>¥{fmt(btB.endValYuan)}</div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: '#FCA5A5' }}>2-3-5 条件单 + 跟着卖</div>
+          <div style={{ fontSize: 72, fontWeight: 900, color: '#FFFFFF', marginTop: 8 }}>¥{fmt(btPyr.endValYuan)}</div>
         </div>
         <div
           style={{
@@ -134,7 +194,7 @@ export const Cover16x9: React.FC = () => (
           }}
         >
           <div style={{ fontSize: 28, fontWeight: 800, color: '#CBD5E1' }}>漏看卖点死拿</div>
-          <div style={{ fontSize: 72, fontWeight: 900, color: '#CBD5E1', marginTop: 8 }}>¥{fmt(btBHold.endValYuan)}</div>
+          <div style={{ fontSize: 72, fontWeight: 900, color: '#CBD5E1', marginTop: 8 }}>¥{fmt(btPyrHold.endValYuan)}</div>
         </div>
       </div>
 
@@ -193,8 +253,8 @@ export const Cover3x4: React.FC = () => (
         <br />
         都会<span style={{ color: phoneTheme.downOnDark }}>被套</span>？
       </div>
-      <div style={{ fontSize: 66, fontWeight: 900, color: phoneTheme.goldOnDark, marginTop: 22, lineHeight: 1.2 }}>
-        10万复盘它三年买卖点
+      <div style={{ fontSize: 54, fontWeight: 900, color: phoneTheme.goldOnDark, marginTop: 22, lineHeight: 1.2, whiteSpace: 'nowrap' }}>
+        2-3-5 条件单：少亏69% 多赚1万+
       </div>
     </div>
 
@@ -210,9 +270,9 @@ export const Cover3x4: React.FC = () => (
           alignItems: 'baseline',
         }}
       >
-        <span style={{ fontSize: 38, fontWeight: 900 }}>打满 vs 分仓绿几天</span>
-        <span style={{ fontSize: 72, fontWeight: 900, color: phoneTheme.downOnDark }}>
-          {btA.underwaterDays} vs {btB.underwaterDays}天
+        <span style={{ fontSize: 36, fontWeight: 900, whiteSpace: 'nowrap' }}>打满 vs 2-3-5 水下</span>
+        <span style={{ fontSize: 66, fontWeight: 900, color: phoneTheme.downOnDark, whiteSpace: 'nowrap' }}>
+          {btA.underwaterDays} vs {btPyr.underwaterDays}天
         </span>
       </div>
       <div
@@ -226,8 +286,8 @@ export const Cover3x4: React.FC = () => (
           alignItems: 'baseline',
         }}
       >
-        <span style={{ fontSize: 38, fontWeight: 900 }}>跟着卖 vs 死拿</span>
-        <span style={{ fontSize: 68, fontWeight: 900, color: phoneTheme.goldOnDark }}>14.7万 vs 12.6万</span>
+        <span style={{ fontSize: 36, fontWeight: 900, whiteSpace: 'nowrap' }}>跟着卖 vs 死拿</span>
+        <span style={{ fontSize: 60, fontWeight: 900, color: phoneTheme.goldOnDark, whiteSpace: 'nowrap' }}>15.9万 vs 13.6万</span>
       </div>
     </div>
 

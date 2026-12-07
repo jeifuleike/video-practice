@@ -48,14 +48,14 @@ const SHARED_FILES = [
   'src/lib/fullTimeline.ts',
   'src/script/full-manifest.json',
   'src/components/PhoneShell.tsx',
-  'src/components/PnlCalendar.tsx',
+  'src/components/ProfitCurveChart.tsx',
   'src/components/Subtitles.tsx',
   'src/scenes/FullVideoStage.tsx',
 ]
 
 async function computeSegmentHash(seg: SegmentSpec, prevAct: (1 | 2 | 3 | 4) | null): Promise<string> {
   const h = createHash('sha1')
-  h.update(JSON.stringify({ id: seg.id, startFrame: seg.startFrame, durationFrames: seg.durationFrames, v: 'seg-v3-pure-c' }))
+  h.update(JSON.stringify({ id: seg.id, startFrame: seg.startFrame, durationFrames: seg.durationFrames, v: 'seg-v4-pure-c' }))
   // Cross-act entry segments crossfade from prevAct's final frame, so include prevAct files in cache hash
   const deps = new Set([...SHARED_FILES, ...ACT_FILES[seg.act], ...(prevAct && prevAct !== seg.act ? ACT_FILES[prevAct] : [])])
   for (const rel of deps) {
@@ -228,6 +228,8 @@ async function main() {
   const localHeadless = [
     path.join(process.env.LOCALAPPDATA ?? '', 'ms-playwright', 'chromium_headless_shell-1255', 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'),
     path.join(process.env.LOCALAPPDATA ?? '', 'ms-playwright', 'chromium_headless_shell-1208', 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'),
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   ]
   const browserExecutable =
     (await Promise.all(localHeadless.map(async f => ((await fs.access(f).then(() => true, () => false)) ? f : null)))).find(Boolean) ??
@@ -274,20 +276,20 @@ async function main() {
 
     await fs.writeFile(CACHE_FILE, `${JSON.stringify(nextCache, null, 2)}\n`, 'utf8')
 
-    // 2. Render 12 diagnostic keyframes across all 8 V3 segments
+    // 2. Render 12 diagnostic keyframes across all 9 V4 segments
     const fullComp = await selectComposition({ serveUrl, id: 'FullVideo', puppeteerInstance: browser })
     const shots: [string, number][] = [
-      ['01_s01_green45', cues.fGreen45 + 18],
+      ['01_s01_green45', cues.fLossBillions + 12],
       ['02_s01_trapped_q', cues.fTrappedQ + 18],
       ['03_s02_council_push', cues.fCouncilPush + 16],
       ['04_s02_flip_red', cues.fFlipRed + 18],
-      ['05_s03_push_buy2', cues.fTwoPushes + 24],
-      ['06_s03_peak_153t', cues.fPeak153T + 16],
-      ['07_s04_zero_push', cues.fPierceBase + 16],
-      ['08_s05_calendar_allin', cues.fAllIn9044 + 14],
-      ['09_s05_calendar_tranches', cues.fTranches77 + 16],
-      ['10_s06_sell_vs_hold', cues.fStreak50 + 20],
-      ['11_s07_two_signals', cues.fSellPierce + 16],
+      ['05_s03_ding_pushes', cues.fDingPush3 + 12],
+      ['06_s03_peak_153t', cues.fPeak153T + 14],
+      ['07_s04_zero_push', cues.fOutflow15T + 14],
+      ['08_s05a_allin_pit', cues.fAllIn108 + 16],
+      ['09_s05b_pyr_235', cues.fPyrCut69 + 14],
+      ['10_s06_sell_vs_hold', cues.fGreen51 + 18],
+      ['11_s07_two_signals', cues.fSellPierce + 12],
       ['12_s08_mirror_outro', durationFrames - 18],
     ]
     const stillPaths: string[] = []
@@ -408,7 +410,7 @@ async function main() {
     <div class="grid">${seamRows}</div></body></html>`,
     'utf8',
   )
-  await renderHtmlContactSheet(shotBin, seamHtml, seamSheet, 2652, 940)
+  await renderHtmlContactSheet(shotBin, seamHtml, seamSheet, 2652, 980)
   console.log(`Wrote ${seamPairs.length}-Seam Boundary Contact Sheet -> ${seamSheet}`)
 
   // 6. Lossless video concat (-c:v copy) -> video-only MP4

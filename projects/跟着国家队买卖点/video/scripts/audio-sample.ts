@@ -441,7 +441,12 @@ function renderSfxTrack(durSec: number, cues: (SfxCue | FullSfxCue)[]): Stereo {
     else if (cue.kind === 'impact-hit') addStereo(st, start, makeImpactHit(rng, 82.41), cue.gain)
     else if (cue.kind === 'sonar-pulse') addStereo(st, start, makeSonarPulse(329.63), cue.gain)
     else if (cue.kind === 'tick-pop') {
-      const freq = cue.id.includes('3x') || cue.id.includes('3times') ? 783.99 : cue.id.includes('6759') ? 659.25 : 987.77
+      const freq =
+        cue.id.includes('push1') || cue.id.includes('pyr1') || cue.id.includes('6759')
+          ? 659.25
+          : cue.id.includes('push2') || cue.id.includes('pyr2') || cue.id.includes('3x') || cue.id.includes('3times')
+            ? 783.99
+            : 987.77
       addStereo(st, start, makeTickPop(freq), cue.gain)
     } else if (cue.kind === 'riser-short') addStereo(st, start, makeRiser(rng, 1.4, 300, 3600), cue.gain)
     else if (cue.kind === 'bass-hit') addStereo(st, start, makeBassHit(41.203, 0.8), cue.gain)
