@@ -1,6 +1,15 @@
 import React from 'react'
 import { fonts, phoneTheme } from '../../../tokens'
 
+export interface BuyMarker {
+  date: string
+  label: string
+  /** Offset of label pill relative to dot */
+  labelDx?: number
+  labelDy?: number
+  anchor?: 'start' | 'middle' | 'end'
+}
+
 export interface ProfitCurveChartProps {
   idPrefix: string
   /** Daily [YYYY-MM-DD, pnlYuan] series for the active time window */
@@ -10,8 +19,10 @@ export interface ProfitCurveChartProps {
   /** Optional blind-hold divergence curve (shown after sell date) */
   holdSeries?: [string, number][]
   holdVisibleFloat?: number
-  /** Buy dates (e.g. monthly DCA dates) rendered as small dots along the curve */
+  /** Buy dates rendered as orange dots along the curve */
   buyDates?: string[]
+  /** Optional labeled buy markers (e.g. 2-3-5 pyramid trigger callouts in zoomed first-year view) */
+  buyMarkers?: BuyMarker[]
   minVal: number
   maxVal: number
   yTicks: number[]
@@ -41,6 +52,7 @@ export const ProfitCurveChart: React.FC<ProfitCurveChartProps> = ({
   holdSeries,
   holdVisibleFloat = 0,
   buyDates,
+  buyMarkers,
   minVal,
   maxVal,
   yTicks,
@@ -116,13 +128,22 @@ export const ProfitCurveChart: React.FC<ProfitCurveChartProps> = ({
     }
   }
 
-  // Optional DCA buy dots
+  // Optional buy dots & labeled buy callouts
   const buySet = buyDates ? new Set(buyDates) : null
   const buyDots: [number, number][] = []
   if (buySet) {
     for (let i = 0; i < fullN; i++) {
       if (buySet.has(series[i][0])) {
         buyDots.push([xAt(i), yAt(series[i][1])])
+      }
+    }
+  }
+  const activeMarkers: { x: number; y: number; marker: BuyMarker }[] = []
+  if (buyMarkers?.length) {
+    for (const marker of buyMarkers) {
+      const idx = series.findIndex(([d]) => d === marker.date)
+      if (idx >= 0 && idx < fullN) {
+        activeMarkers.push({ x: xAt(idx), y: yAt(series[idx][1]), marker })
       }
     }
   }
@@ -213,10 +234,55 @@ export const ProfitCurveChart: React.FC<ProfitCurveChartProps> = ({
       <path d={linePath} fill="none" stroke={phoneTheme.upOnLight} strokeWidth={3} strokeLinejoin="round" clipPath={`url(#${aboveId})`} />
       <path d={linePath} fill="none" stroke={phoneTheme.downOnLight} strokeWidth={3} strokeLinejoin="round" clipPath={`url(#${belowId})`} />
 
-      {/* Monthly DCA buy ticks */}
+      {/* Buy dots */}
       {buyDots.map(([bx, by], idx) => (
-        <circle key={idx} cx={bx} cy={by} r={3.2} fill="#F59E0B" stroke="#FFFFFF" strokeWidth={1.2} />
+        <circle key={idx} cx={bx} cy={by} r={buyMarkers?.length ? 4.6 : 4.0} fill="#F59E0B" stroke="#FFFFFF" strokeWidth={1.6} />
       ))}
+
+      {/* Optional labeled buy markers (e.g. 2-3-5 pyramid condition order callouts) */}
+      {activeMarkers.map(({ x, y, marker }) => {
+        const lx = x + (marker.labelDx ?? 0)
+        const ly = y + (marker.labelDy ?? -28)
+        const anchor = marker.anchor ?? 'middle'
+        const pillW = Math.max(72, Math.round(marker.label.length * 10.5 + 16))
+        const pillX = anchor === 'start' ? lx : anchor === 'end' ? lx - pillW : lx - pillW / 2
+        const clampedPillX = Math.min(pad.left + iw - pillW, Math.max(pad.left + 2, pillX))
+        const pillCenterX = clampedPillX + pillW / 2
+        const clampedLy = Math.max(pad.top + 14, ly)
+        return (
+          <g key={marker.date}>
+            <line
+              x1={x}
+              y1={y - 5}
+              x2={pillCenterX}
+              y2={clampedLy + 8}
+              stroke="#D97706"
+              strokeWidth={1.3}
+              strokeDasharray="3 2"
+            />
+            <rect
+              x={clampedPillX}
+              y={clampedLy - 13}
+              width={pillW}
+              height={21}
+              rx={6}
+              fill="#FEF3C7"
+              stroke="#D97706"
+              strokeWidth={1.2}
+            />
+            <text
+              x={pillCenterX}
+              y={clampedLy + 2.5}
+              textAnchor="middle"
+              fontSize={13.5}
+              fontWeight={800}
+              fill="#92400E"
+            >
+              {marker.label}
+            </text>
+          </g>
+        )
+      })}
 
       {/* Follow-sell locked flat line + blind-hold plunging divergence */}
       {showHold && holdTip ? (

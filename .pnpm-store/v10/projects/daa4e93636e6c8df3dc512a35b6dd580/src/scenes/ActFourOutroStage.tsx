@@ -2,7 +2,7 @@ import React from 'react'
 import { AbsoluteFill, Easing, interpolate, spring, useVideoConfig } from 'remotion'
 import { fonts, motion, phoneTheme } from '../../../tokens'
 import { PhoneShell } from '../components/PhoneShell'
-import { PnlCalendar } from '../components/PnlCalendar'
+import { ProfitCurveChart } from '../components/ProfitCurveChart'
 import { etf510300Data } from '../data/marketData'
 import type { FullSchedule } from '../lib/fullTimeline'
 
@@ -14,7 +14,9 @@ interface ActFourOutroStageProps {
 export const ActFourOutroStage: React.FC<ActFourOutroStageProps> = ({ globalFrame: frame, schedule }) => {
   const { fps } = useVideoConfig()
   const { cues } = schedule
-  const btB = etf510300Data.backtests.tranchesFollowSell
+  const btPyr = etf510300Data.backtests.pyramid235FollowSell
+  const btPyrHold = etf510300Data.backtests.pyramid235HoldDec01
+  const pyrBuyDates = btPyr.trades.buys.map(b => b.date)
 
   // Smooth S07 -> S08 flip centered after fS08Start so Seg-S07->S08 seam stays pixel-identical
   const s08Blend = interpolate(frame, [cues.fS08Start + 2, cues.fS08Start + 14], [0, 1], {
@@ -259,21 +261,45 @@ export const ActFourOutroStage: React.FC<ActFourOutroStageProps> = ({ globalFram
                 </span>
               </div>
 
-              {/* Mirror Calendar Card echoing S05-S06 */}
+              {/* Mirror Curve Card echoing S05-S06 */}
               <div
                 style={{
-                  padding: '16px 20px',
+                  padding: '16px 14px 12px',
                   borderRadius: 20,
                   backgroundColor: phoneTheme.cardBg,
                   boxShadow: '0 4px 14px rgba(15,23,42,0.06)',
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 22, fontWeight: 900, color: phoneTheme.inkOnScreen }}>510300.SH 分仓收益日历</span>
-                  <span style={{ fontSize: 19, fontWeight: 800, color: phoneTheme.downOnLight }}>连绿 50 天</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 6px' }}>
+                  <span style={{ fontSize: 22, fontWeight: 900, color: phoneTheme.inkOnScreen }}>2-3-5 实时收益曲线</span>
+                  <span style={{ fontSize: 18, fontWeight: 800, color: phoneTheme.downOnLight }}>首年水下 51 天</span>
                 </div>
-                <div style={{ marginTop: 12 }}>
-                  <PnlCalendar dailyPnl={btB.dailyPnl} revealMonths={12} />
+                <ProfitCurveChart
+                  idPrefix="outro-pyr"
+                  series={btPyr.dailyPnl}
+                  visibleFloat={btPyr.dailyPnl.length}
+                  holdSeries={btPyrHold.dailyPnl}
+                  holdVisibleFloat={btPyrHold.dailyPnl.length}
+                  buyDates={pyrBuyDates}
+                  minVal={-12000}
+                  maxVal={70000}
+                  yTicks={[-10000, 0, 20000, 40000, 65000]}
+                  xTickDates={['2023-10-24', '2024-10-08', '2025-10-09', '2026-12-01']}
+                  worstPin={{ date: btPyr.worstDate, pnl: btPyr.worstPnlYuan, label: '最深 -2,802' }}
+                  streakRange={btPyr.maxConsecUnderwaterRange}
+                  streakStrength={0.85}
+                  width={436}
+                  height={480}
+                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 6px', fontSize: 17, fontWeight: 700, color: '#64748B' }}>
+                  <span>
+                    跟卖 <b style={{ color: phoneTheme.upOnLight }}>¥159,261</b>
+                  </span>
+                  <span>黄带 = 连绿 24 天 · 拿满 32 月</span>
                 </div>
               </div>
             </div>
@@ -287,8 +313,8 @@ export const ActFourOutroStage: React.FC<ActFourOutroStageProps> = ({ globalFram
           <div style={{ fontFamily: fonts.mono, fontSize: 26, color: phoneTheme.goldOnDark, fontWeight: 800 }}>
             ACT IV · 普通人能自己查到的两条锚点
           </div>
-          <div style={{ marginTop: 10, fontSize: 80, fontWeight: 900, lineHeight: 1.08, letterSpacing: '-2px' }}>
-            不用靠猜，<span style={{ color: phoneTheme.goldOnDark }}>盯两条信号</span>
+          <div style={{ marginTop: 10, fontSize: 78, fontWeight: 900, lineHeight: 1.08, letterSpacing: '-2px' }}>
+            不用猜点位，<span style={{ color: phoneTheme.goldOnDark }}>盯两条公开信号</span>
           </div>
 
           <div style={{ marginTop: 42, display: 'flex', flexDirection: 'column', gap: 26, width: 980 }}>
@@ -355,7 +381,7 @@ export const ActFourOutroStage: React.FC<ActFourOutroStageProps> = ({ globalFram
             <div
               style={{
                 marginTop: 16,
-                fontSize: 88,
+                fontSize: 84,
                 fontWeight: 900,
                 lineHeight: 1.15,
                 letterSpacing: '-2px',
@@ -364,9 +390,9 @@ export const ActFourOutroStage: React.FC<ActFourOutroStageProps> = ({ globalFram
                 transform: `translateY(${(1 - nowRedPop) * 18}px)`,
               }}
             >
-              看懂<span style={{ color: phoneTheme.goldOnDark }}>公开份额</span>，
+              盯紧<span style={{ color: phoneTheme.goldOnDark }}>公开份额</span>，
               <br />
-              <span style={{ color: phoneTheme.downOnDark }}>分仓慢拿</span>才是底气
+              挂好 <span style={{ color: phoneTheme.downOnDark }}>2-3-5 条件单</span>
             </div>
           </div>
 
@@ -385,9 +411,9 @@ export const ActFourOutroStage: React.FC<ActFourOutroStageProps> = ({ globalFram
             }}
           >
             <div style={{ fontSize: 44, fontWeight: 900, color: '#FFFFFF', lineHeight: 1.3 }}>
-              真要对着大片绿色分仓拿两三年，
+              挂好 2-3-5 条件单，
               <br />
-              你愿意跟吗？
+              你敢熬过绿灯拿两三年吗？
             </div>
             <div style={{ marginTop: 22, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: 26, color: '#CBD5E1', fontWeight: 700 }}>把你的仓位节奏打在评论区</span>
@@ -408,7 +434,7 @@ export const ActFourOutroStage: React.FC<ActFourOutroStageProps> = ({ globalFram
 
           {/* Compliance Footer (strictly above bottom subtitle bar) */}
           <div style={{ fontSize: 25, fontWeight: 600, color: '#8B9BB0', lineHeight: 1.45 }}>
-            历史复盘与公开口径估算，不构成投资建议 · 510300.SH 前复权含分红、不含佣金（截至 2026-12-01）
+            历史复盘与公开口径估算，不构成投资建议 · 510300.SH 前复权含分红、不含佣金 · 2-3-5 盘中触价条件单（截至 2026-12-01）
           </div>
         </div>
       ) : null}

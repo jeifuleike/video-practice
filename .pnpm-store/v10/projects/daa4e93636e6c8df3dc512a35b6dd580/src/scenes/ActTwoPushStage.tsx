@@ -41,10 +41,10 @@ export const ActTwoPushStage: React.FC<ActTwoPushStageProps> = ({ globalFrame: f
   })
   const inS04 = quietBlend > 0.5
 
-  // Word-synced push reveals in S03
-  const p1 = spring({ frame: frame - cues.fTwoPushes, fps, config: motion.popSpring })
-  const p2 = spring({ frame: frame - (cues.fTwoPushes + 16), fps, config: motion.popSpring })
-  const p3 = spring({ frame: frame - cues.fHistBuy3, fps, config: motion.popSpring })
+  // Word-synced rapid ding-ding-ding push reveals in S03 (0.45s apart)
+  const p1 = spring({ frame: frame - cues.fDingPush1, fps, config: motion.popSpring })
+  const p2 = spring({ frame: frame - cues.fDingPush2, fps, config: motion.popSpring })
+  const p3 = spring({ frame: frame - cues.fDingPush3, fps, config: motion.popSpring })
   const pushAnims = [p1, p2, p3]
 
   // Word-synced quiet sell reveals in S04
@@ -57,16 +57,17 @@ export const ActTwoPushStage: React.FC<ActTwoPushStageProps> = ({ globalFrame: f
     frame,
     [
       cues.fS03Start,
-      cues.fTwoPushes,
-      cues.fTwoPushes + 24,
-      cues.fHistBuy3,
+      cues.fHistPanic,
+      cues.fDingPush1,
+      cues.fDingPush2,
+      cues.fDingPush3,
       cues.fPeak153T + 14,
       cues.fS04Start + 10,
       cues.fZeroNotice,
-      cues.fOutflow15T + 14,
-      cues.fPierceBase + 10,
+      cues.fPierceBase + 8,
+      cues.fOutflow15T + 12,
     ],
-    [16, 42, 130, 366, END_2025_IDX + 1, END_2025_IDX + 1, SELL_START_IDX + 6, 628, historyCycleSeries.length],
+    [16, 40, 95, 220, 390, END_2025_IDX + 1, END_2025_IDX + 1, SELL_START_IDX + 6, 628, historyCycleSeries.length],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   )
   const fullN = Math.max(2, Math.min(historyCycleSeries.length, Math.floor(visFloat)))
@@ -177,7 +178,7 @@ export const ActTwoPushStage: React.FC<ActTwoPushStageProps> = ({ globalFrame: f
           {!inS04 ? (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 21, fontWeight: 800 }}>
-                <b style={{ color: phoneTheme.upOnDark }}>●</b> 已弹 {frame >= cues.fHistBuy3 ? 3 : frame >= cues.fTwoPushes + 16 ? 2 : 1} 条增持公告
+                <b style={{ color: phoneTheme.upOnDark }}>●</b> 已弹 {frame >= cues.fDingPush3 ? 3 : frame >= cues.fDingPush2 ? 2 : frame >= cues.fDingPush1 ? 1 : 0} 条增持公告
               </span>
               <span style={{ fontFamily: fonts.mono, fontSize: 18, color: '#9BA6B8' }}>明牌买</span>
             </div>
