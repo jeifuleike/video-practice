@@ -1,6 +1,6 @@
 export const styleMeta = {
   id: 'phone-holdings-briefing',
-  name: 'V3 纯 C 手机持仓页',
+  name: 'V4 纯 C 手机持仓页',
   defaultMode: 'calm-short',
   bpmRange: [108, 116] as const,
   lockedBpm: 112,
@@ -11,8 +11,8 @@ export const videoSpec = {
   width: 1920,
   height: 1080,
   fps: 30,
-  targetSecondsMin: 95,
-  targetSecondsMax: 115,
+  targetSecondsMin: 74,
+  targetSecondsMax: 78,
   barSeconds: (60 / 112) * 4,
   barFrames: Math.round(((60 / 112) * 4) * 30),
 } as const
@@ -202,10 +202,20 @@ export const pronunciationMap: Record<string, string> = {
   '22.2%': '百分之二十二点二',
   '22.24%': '百分之二十二点二四',
   '47.5%': '百分之四十七点五',
+  '59.3%': '百分之五十九点三',
   '23.39%': '百分之二十三点三九',
   '65%': '百分之六十五',
+  '69%': '百分之六十九',
+  '10%': '百分之十',
+  '5%': '百分之五',
   '4%': '百分之四',
   '7%': '百分之七',
+  '2-3-5': '二三五',
+  '159,261元': '十五万九千二百六十一元',
+  '136,135元': '十三万六千一百三十五元',
+  '23,126元': '两万三千一百二十六元',
+  '10,605元': '一万零六百零五元',
+  '2,802元': '两千八百零二元',
 }
 
 export const audioMix = {

@@ -41,8 +41,8 @@ export const ActOnePhoneStage: React.FC<ActOnePhoneStageProps> = ({ globalFrame:
         )
       : 34
 
-  // 11-27 breakout candle grows from open 3909.08, crosses 4055.58 cost line right on fCrossCost, closes 4063.06
-  const brkGrow = interpolate(frame, [cues.fBigCandle - 2, cues.fCrossCost, cues.fFlipRed + 10], [0.05, 0.92, 1], {
+  // 11-27 breakout candle grows from open 3909.08 on "大阳线", reaches near 4055 on "拉起来", crosses 4056 right on "翻红"
+  const brkGrow = interpolate(frame, [cues.fBigCandle - 2, cues.fCrossCost + 6, cues.fFlipRed - 2, cues.fFlipRed + 10], [0.05, 0.84, 0.94, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: Easing.out(Easing.cubic),
@@ -474,6 +474,9 @@ export const ActOnePhoneStage: React.FC<ActOnePhoneStageProps> = ({ globalFrame:
                 {pnlSign}
                 {Math.abs(livePnlYi).toFixed(1)}
                 <span style={{ fontSize: 32 }}>亿</span>
+              </div>
+              <div style={{ marginTop: 10, fontSize: 19, color: '#8392A5', fontWeight: 700 }}>
+                上交所7只核心宽基实算 · 全市场等比超260亿
               </div>
             </div>
             <div
