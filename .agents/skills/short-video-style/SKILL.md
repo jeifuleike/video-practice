@@ -11,7 +11,7 @@ description: 设计中文快节奏短视频与强爽点视频的视听风格方�
 
 - 沿用 [video-design](../video-design/SKILL.md) 的 [design.md 交接契约](../video-design/handoff.md) 与可读性硬底线（1080p 手机字号 ≥ 28px、数字强制 `tabular-nums` 防抖、相邻幕明度反差、单屏唯一主焦点、Contact Sheet 抽帧自检）。
 - 允许为快节奏大众向内容开放立体阴影、纸张纹理、光晕、震屏、贴纸弹性或霓虹描边，启用项必须写入 `design.md` 的 `Rules turned off` 栏并注明克制阈值，避免特效淹没代码或图表信息。
-- 中文风格原型、字体与声音配方融合自本仓 [风格方向菜单](../ai-promo-video-maker/references/风格方向.md) 及已实战验证的 [desk-dossier](../../../styles/desk-dossier/spec.md)，按需查阅 [references/style-presets.md](references/style-presets.md)。
+- 中文风格原型、字体与声音配方融合自本仓 [风格方向菜单](../../skills-archive/ai-promo-video-maker/references/风格方向.md) 及已实战验证的 [desk-dossier](../../../styles/desk-dossier/spec.md)，按需查阅 [references/style-presets.md](references/style-presets.md)。
 
 ## 1. 选型双入口
 

@@ -2,8 +2,8 @@
 
 本仓的三条视频路线（A 代码教学、B Web 演示、C 专题数据与故事复盘）统一由两套自研核心 Skill 驱动：总控流水线 [$webcoding-video-workflow](../.agents/skills/webcoding-video-workflow/SKILL.md) 与中文快节奏视听风格设计 [$short-video-style](../.agents/skills/short-video-style/SKILL.md)（复用 [styles/INDEX.md](../styles/INDEX.md)）。以下已安装第三方工具按阶段按需调用，不要求全量通读。
 
-> **本仓库当前已装状态（2026-12-01）**
-> `.agents/skills/` 共落盘 30 个可自动发现 Skill（2 套本仓自研核心 + 9 套第三方来源 28 项），评估与上游版本记录见 `docs/skills/`。
+> **本仓库当前已装状态（2026-12-08）**
+> `.agents/skills/` 保留 **22 个高频活跃 Skill**（2 套本仓自研核心 + 20 项原子能力，含立体纸艺镜头技能 `papercraft`）；5 套重叠第三方总控（`video-director`、`ai-promo-video-maker`、`ultrademo`、`openfilm`、`video-toolkit`）与 4 项极低频 `remotion-*` 子技能（`remotion-license`、`remotion-saas`、`remotion-upgrade`、`remotion-maps`）已归档至 `.agents/skills-archive/`，防止多总控冲突与上下文膨胀，需要时可随时参考或移回。评估与上游版本记录见 `docs/skills/`。
 > 注意：`video-director` 与 `sound-design` 上游文档中提及的 `cinetic` 未安装在本仓，全片配乐与混音直接调用本仓已安装的 `sound-design` 脚本链执行。
 
 ## 本仓自研核心与已吸收社区方法论

@@ -1,0 +1,53 @@
+{
+  "title": "示例项目 · 3 行代码解决状态闪烁",
+  "fps": 30,
+  "defaultLinePause": 0.75,
+  "defaultSegmentPause": 1.1,
+  "segments": [
+    {
+      "id": "S01",
+      "title": "开场：刷新后暗色模式失效",
+      "visual": "浏览器暗色切换→刷新变白→红色高亮定位",
+      "seam": "静默推镜起手（出画定格态）",
+      "beat": "强钩子 / 反差打脸",
+      "musicEnergy": "铺底闪避",
+      "sfx": "whoosh",
+      "source": "git commit a1b2c3d",
+      "lines": [
+        {
+          "id": "s01-01",
+          "text": "刚把网页调成暗色，一刷新又白回来了。",
+          "durationSec": 3.2
+        },
+        {
+          "id": "s01-02",
+          "text": "刚才那个选择，到底丢在哪儿了？",
+          "durationSec": 2.6
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "title": "3 行代码修复并瞬间生效",
+      "visual": "Shiki Magic Move 增补 3 行 localStorage 读取 → 同机位切浏览器刷新不闪",
+      "seam": "同图无缝续接（承接 S01 末帧）",
+      "beat": "一键出结果",
+      "musicEnergy": "蓄力抽空→重拍回归",
+      "sfx": "riser + bass-hit",
+      "source": "git commit d4e5f6a",
+      "lines": [
+        {
+          "id": "s02-01",
+          "text": "把读取逻辑挪到首屏脚本之前，只加这三行。",
+          "tts": "把读取逻辑挪到首屏脚本之前，只加这三行。",
+          "durationSec": 3.4
+        },
+        {
+          "id": "s02-02",
+          "text": "再刷新十次，界面稳如泰山。",
+          "durationSec": 2.5
+        }
+      ]
+    }
+  ]
+}

@@ -11,8 +11,8 @@ description: 在本仓端到端制作代码教学（路线 A）、Web 成品演�
 
 动笔前必须先落地可核事实，严禁先写夸张钩子再找补证据：
 
-- **路线 A（代码教学）** 跑通起点代码与终点结果，记录真实报错、耗时或代码行数变化。
-- **路线 B（Web 演示）** 走通真实页面操作路径，确认可复现的起止画面与核心亮点。
+- **路线 A（代码教学）** 跑通起点代码与终点结果，将关键演进节点打成真实 Git Commit / Tag，记录真实报错、耗时或代码行数变化。
+- **路线 B（Web 演示）** 走通真实页面操作路径，完成录前环境清理（隐藏书签/通知、字号 ≥ 16px、脱敏 Mock 数据），确认可复现的起止画面与核心亮点。
 - **路线 C（专题数据与故事复盘）** 建立可复算底表，写清标的、起止日期、本金、复权/分红/费用口径与数据来源；宣称“至少赚了多少”必须验证下限成立。
 
 ## 1. 选题定调、节奏模式与爽点地图（拍板点 1）
@@ -36,7 +36,7 @@ description: 在本仓端到端制作代码教学（路线 A）、Web 成品演�
 
 ## 3. 大白话脚本与 5–20 秒分节分镜（拍板点 3）
 
-1. 在 `projects/<片名>/分镜爽点表.md` 写入逐句口播与分节分镜。按独立叙事与视觉单元切分为 **5–20 秒小节**（`S01`、`S02`…）与句 ID（如 `s01-01`），使每节可独立渲染且局部返工成本最小。
+1. 在 `projects/<片名>/分镜爽点表.md` 写入逐句口播与分节分镜（推荐以同目录 `script.json` 作为单源真相，通过 [derive_from_script.py](scripts/derive_from_script.py) 自动派生分镜表、TTS 清单、音频 cue 与章节时间码，避免文档与代码漂移）。按独立叙事与视觉单元切分为 **5–20 秒小节**（`S01`、`S02`…）与句 ID（如 `s01-01`），使每节可独立渲染且局部返工成本最小。
 2. 每节写清起止画面、**2–4 秒内视觉刷新点**、**接缝契约**（`同图无缝续接` / `静默推镜起手` / `柔和跨幕切换` 及入出画边界状态）、爽点类型、**配乐能量标记**（`铺底闪避` / `蓄力抽空` / `重拍回归`）与 SFX 触发词，并标明开头悬念的兑现节号。
 3. 交审前主 Agent 必跑 **对抗式脚本自检**：
    - 前 3 秒无“大家好/本期带你了解/想象一下”废话，首帧有画面动态或强悬念。
@@ -48,7 +48,7 @@ description: 在本仓端到端制作代码教学（路线 A）、Web 成品演�
 ## 4. 单 Agent 约 20 秒全要素有声样片（拍板点 4）
 
 1. 优先取开场并覆盖首个完整爽点，按**自然完整语句**落在 **15–25 秒**（不硬截断在 20.0 秒）。
-2. 严格执行 **先音频后画面**：先生成样片配音拿实测时长与词级时间戳 → 用 [sound-design](../sound-design/SKILL.md) 本地脚本链（`music_analyze.py` → `music_splice.py` → `foley.py --key` → `mix.py`）完成小节线对齐、人声侧链闪避（VO `-16 LUFS`、Music `-19 LUFS`、下压 `6 dB`）、爽点前 `riser/muffle` 蓄力与爆发帧重击 → 驱动 Remotion 画面与逐词高亮字幕（代码镜头沿用[中文教程工程](../../../templates/ai-tutorial-workflow/docs/workflow.md)，网页操作用 [playwright-recording](../playwright-recording/SKILL.md) 或 [synthetic-ui-demo](../synthetic-ui-demo/SKILL.md)）。
+2. 严格执行 **先音频后画面**：先生成样片配音拿实测时长与词级时间戳 → 用 [sound-design](../sound-design/SKILL.md) 本地脚本链（`music_analyze.py` → `music_splice.py` → `foley.py --key` → `mix.py`）完成小节线对齐、人声侧链闪避（VO `-16 LUFS`、Music `-19 LUFS`、下压 `6 dB`）、爽点前 `riser/muffle` 蓄力与爆发帧重击 → 驱动 Remotion 画面与逐词高亮字幕（代码镜头用 Code Hike / Shiki Magic Move 帧驱动或沿用[中文教程工程](../../../templates/ai-tutorial-workflow/docs/workflow.md)，终端用 Charm VHS `.tape`，网页操作优先采用 **Playwright 实录 + `events.json` → Remotion 窗框/锚定缩放** Hybrid 流，或 [synthetic-ui-demo](../synthetic-ui-demo/SKILL.md)）。
 3. **样片强制由主 Agent 单人完成**，借此冻结全片共享组件、`tokens.ts`、字幕避让与混音参数，避免提前拆工造成风格与卡点接缝。
 4. 交付样片时附上**机器硬检结果**（首尾与切点 Contact Sheet、STT 字词/代码标识符比对、`-14 LUFS / -1 dBTP` 响度与 SFX 可听度实测），并请用户做**人工复核**（开场抓人度、语气自然度、配乐氛围与爽点节奏）。
 
@@ -64,7 +64,7 @@ description: 在本仓端到端制作代码教学（路线 A）、Web 成品演�
 - **双轨交付验收** 用 [remotion-render](../remotion-render/SKILL.md) 渲染分节视频，走 `sound-design/scripts/mix.py` 与 `audio_qa.py`（或 [ffmpeg-skill](../ffmpeg-skill/SKILL.md)）完成最终母带。
   - **机器硬检** 全片关键帧 Contact Sheet、每个接缝的「`Sxx` 末帧 | `S(xx+1)` 首帧」连贯性拼图、9:16 安全区与 ≥ 28px 字号检查、STT 转写逐词核对数字与代码标识符、最终编码成片实测 `-14 LUFS ±0.5 LU` / `≤ -1 dBTP` 与无异常长静音、SFX 峰值误差 ≤ 3 帧。
   - **人工复核清单** 明确列给用户确认的听感、爽点反差力度、标题尺度与事实口径。
-- **最终交付包** 成片 MP4、可复用 `out/segments/Sxx.mp4` 缓存清单、SRT 字幕、节号↔时间码索引、机器验收摘要与 3:4 竖版 / 16:9 横版封面（按本片平台需求导出）。
+- **最终交付包与双画幅复用** 成片 MP4、可复用 `out/segments/Sxx.mp4` 缓存清单、SRT 字幕、自动导出的平台章节时间码（`chapters.txt`，适配 B 站空降与 YouTube Chapters）、简介/置顶评论模板（含源码 GitHub Commit 链接）、机器验收摘要与 3:4 竖版 / 16:9 横版封面（封面与标题错位互补：封面只放 3–6 字视觉钩子 + 前后对比，不复述完整标题）。需 16:9 ↔ 9:16 双画幅发布时，复用同一套配音与时间轴，代码帧收紧行宽（≤ 34 字符）、Web 演示启用光标跟随裁切。
 
 ## 6. 自我总结进化闭环（分域防污染）
 
