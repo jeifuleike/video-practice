@@ -45,12 +45,12 @@ description: 在本仓端到端制作代码教学（路线 A）、Web 成品演�
    - 标题与开头的每个数值承诺均绑定阶段 0 底表与具体兑现节号。
    - **语速呼吸与零抢跑**：默认 `+0%` 原速、同段句间 `0.70–0.85s`、跨节 `1.05–1.20s` 留白；画面游标与结论严格锁在词级时间戳，严禁提前剧透或跨节重复画同类内容。
 
-## 4. 单 Agent 约 20 秒全要素有声样片（拍板点 4）
+## 4. 单 Agent 10–25 秒高潮样片与多轮精修（拍板点 4）
 
-1. 优先取开场并覆盖首个完整爽点，按**自然完整语句**落在 **15–25 秒**（不硬截断在 20.0 秒）。
-2. 严格执行 **先音频后画面**：先生成样片配音拿实测时长与词级时间戳 → 用 [sound-design](../sound-design/SKILL.md) 本地脚本链（`music_analyze.py` → `music_splice.py` → `foley.py --key` → `mix.py`）完成小节线对齐、人声侧链闪避（VO `-16 LUFS`、Music `-19 LUFS`、下压 `6 dB`）、爽点前 `riser/muffle` 蓄力与爆发帧重击 → 驱动 Remotion 画面与逐词高亮字幕（代码镜头用 Code Hike / Shiki Magic Move 帧驱动或沿用[中文教程工程](../../../templates/ai-tutorial-workflow/docs/workflow.md)，终端用 Charm VHS `.tape`，网页操作优先采用 **Playwright 实录 + `events.json` → Remotion 窗框/锚定缩放** Hybrid 流，或 [synthetic-ui-demo](../synthetic-ui-demo/SKILL.md)）。
-3. **样片强制由主 Agent 单人完成**，借此冻结全片共享组件、`tokens.ts`、字幕避让与混音参数，避免提前拆工造成风格与卡点接缝。
-4. 交付样片时附上**机器硬检结果**（首尾与切点 Contact Sheet、STT 字词/代码标识符比对、`-14 LUFS / -1 dBTP` 响度与 SFX 可听度实测），并请用户做**人工复核**（开场抓人度、语气自然度、配乐氛围与爽点节奏）。
+1. 优先取开场并覆盖首个完整爽点，按**自然完整语句**落在 **10–25 秒**（核心高潮段集中在 10–15 秒，不硬截断在固定秒数）。
+2. 严格执行 **先音频后画面 + 光学后期兜底**：先生成样片配音拿实测时长与词级时间戳 → 用 [sound-design](../sound-design/SKILL.md) 本地脚本链（`music_analyze.py` → `music_splice.py` → `foley.py --key` → `mix.py`）完成小节线对齐、人声侧链闪避（VO `-16 LUFS`、Music `-19 LUFS`、下压 `6 dB`）、爽点前 `riser/muffle` 蓄力与爆发帧重击 → 驱动 Remotion 画面与逐词高亮字幕（舞台默认包裹 [OpticalStage.tsx](../../../styles/_shared/OpticalStage.tsx) 提供缓慢推镜、3–5% 动态胶片颗粒、边缘暗角与 3D 透视，优先拼装 `styles/<style-id>/components.tsx` 而非从零裸写 CSS；高速切入段按需叠加 `@remotion/motion-blur`；代码镜头用 Code Hike / Shiki Magic Move 帧驱动或沿用[中文教程工程](../../../templates/ai-tutorial-workflow/docs/workflow.md)，终端用 Charm VHS `.tape`，网页操作优先采用 **Playwright 实录 + `events.json` → Remotion 窗框/锚定缩放** Hybrid 流，或 [synthetic-ui-demo](../synthetic-ui-demo/SKILL.md)）。
+3. **10–15 秒高潮段多轮 Studio 精修（禁止一次性盲渲全片）**：样片强制由主 Agent 单人完成，先在 Remotion Studio 针对开场 10–15 秒做 **2–4 轮定向精修**——第 1 轮修构图纵深与光影材质（去 PPT/网页扁平感），第 2 轮修弹簧物理手感与元素错峰（禁线性匀速与同帧齐出），第 3 轮修运镜节奏、运动模糊与音画卡点——待用户确认高潮段质感达标后，再冻结共享组件、`tokens.ts`、字幕避让与混音参数，避免提前铺全片造成整片返工。
+4. 交付样片时附上**机器硬检结果**（首尾与切点 Contact Sheet、STT 字词/代码标识符比对、`-14 LUFS / -1 dBTP` 响度与 SFX 可听度实测），并请用户做**人工复核**（开场抓人度、画面光学质感、语气自然度、配乐氛围与爽点节奏）。
 
 ## 5. 分节独立渲染、无损拼接与双轨验收
 
@@ -61,7 +61,7 @@ description: 在本仓端到端制作代码教学（路线 A）、Web 成品演�
   - **单条连续音频母带**：先配齐需更新的句级旁白，由 `sound-design` 统一合成全片唯一一条连续 `full-mix.wav`（旁白 + 不间断跨节 BGM + 精确卡点 SFX），杜绝按节拼音频导致音乐断拍。
   - **无损拼接与终版封装**：用 `ffmpeg -f concat -safe 0 -i segments.txt -c:v copy` 无损拼合各小节视频，再合入 `full-mix.wav` 执行全局两遍 `loudnorm`（AAC 侧设 `TP=-1.6`，确保终版实测 `≤ -1.0 dBTP`）。
 - **按节局部改片** 仅改画面时只重渲对应 `out/segments/Sxx.mp4` 并秒级重拼；改某句台词时只重配该句 ID，重算时间线与 `full-mix.wav`，仅重渲受影响小节。
-- **双轨交付验收** 用 [remotion-render](../remotion-render/SKILL.md) 渲染分节视频，走 `sound-design/scripts/mix.py` 与 `audio_qa.py`（或 [ffmpeg-skill](../ffmpeg-skill/SKILL.md)）完成最终母带。
+- **双轨交付验收** 用 [remotion-render](../remotion-best-practices/remotion-render/REFERENCE.md) 渲染分节视频，走 `sound-design/scripts/mix.py` 与 `audio_qa.py`（或 [ffmpeg-skill](../ffmpeg-skill/SKILL.md)）完成最终母带。
   - **机器硬检** 全片关键帧 Contact Sheet、每个接缝的「`Sxx` 末帧 | `S(xx+1)` 首帧」连贯性拼图、9:16 安全区与 ≥ 28px 字号检查、STT 转写逐词核对数字与代码标识符、最终编码成片实测 `-14 LUFS ±0.5 LU` / `≤ -1 dBTP` 与无异常长静音、SFX 峰值误差 ≤ 3 帧。
   - **人工复核清单** 明确列给用户确认的听感、爽点反差力度、标题尺度与事实口径。
 - **最终交付包与双画幅复用** 成片 MP4、可复用 `out/segments/Sxx.mp4` 缓存清单、SRT 字幕、自动导出的平台章节时间码（`chapters.txt`，适配 B 站空降与 YouTube Chapters）、简介/置顶评论模板（含源码 GitHub Commit 链接）、机器验收摘要与 3:4 竖版 / 16:9 横版封面（封面与标题错位互补：封面只放 3–6 字视觉钩子 + 前后对比，不复述完整标题）。需 16:9 ↔ 9:16 双画幅发布时，复用同一套配音与时间轴，代码帧收紧行宽（≤ 34 字符）、Web 演示启用光标跟随裁切。

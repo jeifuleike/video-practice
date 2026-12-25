@@ -59,8 +59,22 @@ export const typeScale1080p = {
 export const motion = {
   popSpring: { damping: 16, stiffness: 260, mass: 0.75 },
   pushSlideSpring: { damping: 18, stiffness: 220, mass: 0.8 },
+  staggerFrames: 5,
+  medianShotFrames: 75,
   punchFrames: 4,
   subtitleFadeFrames: 2,
+} as const
+
+export const optics = {
+  cameraDrift: [1, 1.03] as const,
+  grainOpacity: 0.035,
+  grainFps: 8,
+  vignetteOpacity: 0.34,
+  ambientSheenOpacity: 0.07,
+  perspectivePx: 1400,
+  phoneTiltYDeg: 4,
+  glassHighlight: 'rgba(255, 255, 255, 0.14)',
+  motionBlurShutterAngle: 120,
 } as const
 
 export const audioMix = {

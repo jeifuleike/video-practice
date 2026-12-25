@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1.0" />
+<title>Act 3 · 四颗水珠退远融雾，拉出山川河流与双彩虹</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: #060A14;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to top, rgba(4, 7, 14, 0.72) 0%, rgba(4, 7, 14, 0) 20%),
+      radial-gradient(ellipse 90% 86% at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(2, 4, 10, 0.55) 100%);
+  }
+  .grain {
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: 0.036; mix-blend-mode: overlay;
+  }
+  .caption-wrap {
+    position: absolute; left: 0; right: 0; bottom: 44px;
+    display: flex; justify-content: center; z-index: 20; pointer-events: none;
+  }
+  .caption-text {
+    font-size: 32px; font-weight: 300; letter-spacing: 0.08em; color: #F6F2E9;
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92), 0 6px 32px rgba(0, 0, 0, 0.82);
+  }
+  .caption-text em { font-style: normal; color: #F3C677; font-weight: 500; }
+  .fade-curtain {
+    position: absolute; inset: 0; background: #050810;
+    pointer-events: none; z-index: 50; opacity: 0;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="scene" width="1920" height="1080"></canvas>
+  <div class="vignette"></div>
+  <svg class="grain" width="1920" height="1080" aria-hidden="true">
+    <filter id="film-grain">
+      <feTurbulence id="grain-turb" type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch" seed="1" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="1920" height="1080" filter="url(#film-grain)" />
+  </svg>
+  <div class="caption-wrap">
+    <div id="caption" class="caption-text"></div>
+  </div>
+  <div id="curtain" class="fade-curtain"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+const W = 1920, H = 1080;
+
+const bowCanvas = document.createElement('canvas');
+bowCanvas.width = W; bowCanvas.height = H;
+const bctx = bowCanvas.getContext('2d');
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const prog = (t, t0, t1) => clamp01((t - t0) / Math.max(1e-6, t1 - t0));
+const easeOutCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+const easeOutQuart = (x) => 1 - Math.pow(1 - clamp01(x), 4);
+const easeInOutCubic = (x) => {
+  const t = clamp01(x);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+
+// 透视灭点与地平线
+const vpX = 960, vpY = 670;
+const horizonY = 720;
+const bowCx = 960, bowCy = 865;
+const rVio = 550, rRed = 612;
+const rSecRed = 735, rSecVio = 795;
+
+// =========================================================================
+// 像素级对齐 Act 2 末帧 (t=8.0s, camScale=1.036, origin=58% 46% => 1113.6, 496.8)
+// 4 颗水珠带有各自独立的 3D 退飞深度速率，而不是刚体贴图缩放！
+// =========================================================================
+const ACT2_CAM_S = 1.036;
+const ACT2_OX = W * 0.58;
+const ACT2_OY = H * 0.46;
+function mapAct2End(cx, cy, R, phase) {
+  const floatY = Math.sin(8.0 * 0.95 + phase) * 5.5;
+  return {
+    x0: ACT2_OX + (cx - ACT2_OX) * ACT2_CAM_S,
+    y0: ACT2_OY + (cy + floatY - ACT2_OY) * ACT2_CAM_S,
+    R0: R * ACT2_CAM_S,
+  };
+}
+
+const act2Drops = [
+  { ...mapAct2End(1625, 555, 94,  2.4), blur0: 3.4, intensity: 0.54, ribbonLen: 860,  fanDeg: 11.5, phase: 2.4, zSpeed: 10.5, driftX: 48,  driftY: -22, targetX: 1185, targetY: 465 },
+  { ...mapAct2End(560,  255, 84,  1.1), blur0: 1.8, intensity: 0.68, ribbonLen: 960,  fanDeg: 11.6, phase: 1.1, zSpeed: 9.2,  driftX: -40, driftY: 28,  targetX: 735,  targetY: 395 },
+  { ...mapAct2End(885,  525, 128, 3.7), blur0: 0.6, intensity: 0.88, ribbonLen: 1120, fanDeg: 12.0, phase: 3.7, zSpeed: 12.4, driftX: -24, driftY: -18, targetX: 895,  targetY: 472 },
+  { ...mapAct2End(1310, 355, 174, 0.0), blur0: 0.0, intensity: 1.00, ribbonLen: 1320, fanDeg: 12.2, phase: 0.0, zSpeed: 14.5, driftX: 28,  driftY: 16,  targetX: 1045, targetY: 438 },
+];
+
+// 同步浮现的 220 颗同质感雨雾微光粒子海（将 4 颗退远的水珠彻底同化融入环境！）
+const mistSea = (() => {
+  let seed = 42019;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  return Array.from({ length: 220 }, () => {
+    const x = 140 + rand() * (W - 280);
+    const y = 130 + rand() * (horizonY - 110);
+    const depth = 0.55 + rand() * 1.15; // 各自景深
+    const r = 1.4 + Math.pow(rand(), 1.9) * 3.8;
+    const warm = rand() > 0.42;
+    const baseA = 0.16 + rand() * 0.42;
+    const phase = rand() * Math.PI * 2;
+    const appearDelay = rand() * 0.55;
+    return { x, y, depth, r, warm, baseA, phase, appearDelay };
+  });
+})();
+
+const stars = (() => {
+  let seed = 31415;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  return Array.from({ length: 42 }, () => ({
+    x: rand() * W, y: rand() * 300, r: 0.8 + rand() * 1.4,
+    baseA: 0.16 + rand() * 0.34, phase: rand() * Math.PI * 2,
+  }));
+})();
+
+const arcMistSparks = (() => {
+  let seed = 88421;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  return Array.from({ length: 165 }, () => {
+    const u = rand();
+    const ang = -Math.PI + 0.16 + rand() * (Math.PI - 0.32);
+    const rad = rRed - u * (rRed - rVio) + (rand() - 0.5) * 16;
+    const x = bowCx + Math.cos(ang) * rad;
+    const y = bowCy + Math.sin(ang) * rad;
+    const order = clamp01((ang + Math.PI - 0.16) / (Math.PI - 0.32));
+    const cols = [[255, 118, 102], [255, 206, 118], [116, 228, 174], [112, 182, 255], [164, 128, 255]];
+    const col = cols[Math.min(cols.length - 1, Math.floor(u * cols.length))];
+    return { x, y, r: 1.0 + rand() * 2.1, order, col, phase: rand() * Math.PI * 2 };
+  });
+})();
+
+const captions = [
+  { t0: 0.85, t1: 4.35, html: '当视线退到阳光身后，正对这片雨雾——' },
+  { t0: 4.95, t1: 9.05, html: '所有刚好成 <em>42°</em> 的水滴，在眼前围成了一道彩虹。' },
+];
+
+function applyParallax(scale, dy) {
+  ctx.translate(vpX, vpY + dy);
+  ctx.scale(scale, scale);
+  ctx.translate(-vpX, -vpY);
+}
+
+function traceOrganicRidge(baseY, amp, seed, valleyDepth = 0.42) {
+  ctx.beginPath();
+  ctx.moveTo(-240, H + 120);
+  const steps = 180;
+  for (let i = 0; i <= steps; i++) {
+    const x = -240 + (i / steps) * (W + 480);
+    const nx = x * 0.0021 + seed;
+    const h =
+      Math.sin(nx * 1.0) * 0.52 +
+      Math.sin(nx * 2.3 + 1.4) * 0.28 +
+      Math.sin(nx * 5.1 + 2.7) * 0.13 +
+      Math.sin(nx * 11.7 + 0.8) * 0.05;
+    const distCenter = Math.abs(x - W * 0.5) / (W * 0.5);
+    const valley = (1 - valleyDepth) + valleyDepth * Math.pow(distCenter, 1.6);
+    const y = baseY - (h * 0.5 + 0.5) * amp * valley;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W + 240, H + 120);
+  ctx.closePath();
+}
+
+// =========================================================================
+// LAYER 0: 天空（从 Act 2 深蓝微光雾空无缝展宽为雨后暮色天穹）+ 破云光 + 双彩虹
+// =========================================================================
+function drawLayer0SkyAndRainbow(t, dolly, wideOpenP, sunBeamP, bowReveal) {
+  // 底层先铺与 Act 2 末帧一致的深蓝暮空，保证 t=0.0s 无任何色差跳变
+  const act2Bg = ctx.createRadialGradient(W * 0.62, H * 0.44, 40, W * 0.62, H * 0.44, 1300);
+  act2Bg.addColorStop(0.0, '#152542');
+  act2Bg.addColorStop(0.55, '#0A1222');
+  act2Bg.addColorStop(1.0, '#050811');
+  ctx.fillStyle = act2Bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // 随镜头拉远，广角暮色天穹自然展宽浮现
+  const skyScale = 1.24 - 0.24 * dolly;
+  ctx.save();
+  applyParallax(skyScale, 0);
+
+  if (wideOpenP > 0.005) {
+    ctx.save();
+    ctx.globalAlpha = wideOpenP;
+    const skyGrad = ctx.createLinearGradient(0, -140, 0, horizonY + 40);
+    skyGrad.addColorStop(0.00, '#060C1B');
+    skyGrad.addColorStop(0.32, '#0E1C36');
+    skyGrad.addColorStop(0.64, '#1B2D4E');
+    skyGrad.addColorStop(0.84, '#393E5C');
+    skyGrad.addColorStop(0.94, '#735862');
+    skyGrad.addColorStop(1.00, '#C48660');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(-260, -180, W + 520, H + 360);
+
+    const warmInt = 0.25 + 0.75 * sunBeamP;
+    ctx.globalCompositeOperation = 'screen';
+    const warmGlow = ctx.createRadialGradient(420, horizonY - 20, 30, 620, horizonY - 40, 1220);
+    warmGlow.addColorStop(0.00, `rgba(255, 212, 148, ${0.42 * warmInt})`);
+    warmGlow.addColorStop(0.32, `rgba(235, 162, 110, ${0.20 * warmInt})`);
+    warmGlow.addColorStop(0.68, 'rgba(130, 128, 178, 0.06)');
+    warmGlow.addColorStop(1.00, 'rgba(0,0,0,0)');
+    ctx.fillStyle = warmGlow;
+    ctx.fillRect(-240, -140, W + 480, horizonY + 180);
+    ctx.restore();
+  }
+
+  // 衔接 Act 2 左上角的暖金光晕（0.0s -> 1.8s 随微距退远自然消散）
+  const act2SunFade = 1 - easeInOutCubic(prog(t, 0.15, 2.0));
+  if (act2SunFade > 0.005) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = act2SunFade;
+    const sg = ctx.createRadialGradient(-60, 120, 20, 120, 220, 960);
+    sg.addColorStop(0, 'rgba(255, 222, 162, 0.24)');
+    sg.addColorStop(0.32, 'rgba(243, 196, 124, 0.11)');
+    sg.addColorStop(0.68, 'rgba(120, 165, 235, 0.04)');
+    sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(-120, -120, W + 240, H + 240);
+    ctx.restore();
+  }
+
+  // 亚历山大暗带
+  if (bowReveal > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = bowReveal;
+    ctx.globalCompositeOperation = 'screen';
+    const ib = ctx.createRadialGradient(bowCx, bowCy, rVio * 0.25, bowCx, bowCy, rRed + 12);
+    ib.addColorStop(0, 'rgba(195,214,245,0.08)');
+    ib.addColorStop(0.76, 'rgba(215,224,248,0.10)');
+    ib.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ib;
+    ctx.fillRect(-200, -120, W + 400, horizonY + 150);
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = bowReveal;
+    const db = ctx.createRadialGradient(bowCx, bowCy, rRed + 4, bowCx, bowCy, rSecRed);
+    db.addColorStop(0, 'rgba(4,9,20,0)');
+    db.addColorStop(0.35, 'rgba(4,9,20,0.20)');
+    db.addColorStop(0.75, 'rgba(4,9,20,0.16)');
+    db.addColorStop(1, 'rgba(4,9,20,0)');
+    ctx.fillStyle = db;
+    ctx.fillRect(-200, -120, W + 400, horizonY + 150);
+    ctx.restore();
+  }
+
+  // 退散积云（随天穹展宽浮现）
+  if (wideOpenP > 0.01) {
+    [
+      { x: 220,  y: 185, rx: 430, ry: 112, a: 0.30, rim: 0.16, vx: 8 },
+      { x: 680,  y: 130, rx: 470, ry: 115, a: 0.26, rim: 0.12, vx: 6 },
+      { x: 1340, y: 170, rx: 520, ry: 130, a: 0.34, rim: 0.12, vx: 9 },
+      { x: 1740, y: 275, rx: 440, ry: 120, a: 0.30, rim: 0.14, vx: 7 },
+      { x: 1560, y: 465, rx: 420, ry: 95,  a: 0.20, rim: 0.10, vx: 6 },
+    ].forEach((c) => {
+      const x = c.x + c.vx * t;
+      ctx.save();
+      ctx.globalAlpha = wideOpenP;
+      ctx.filter = 'blur(34px)';
+      ctx.fillStyle = `rgba(12, 22, 42, ${c.a})`;
+      ctx.beginPath(); ctx.ellipse(x, c.y, c.rx, c.ry, -0.04, 0, Math.PI * 2); ctx.fill();
+      if (sunBeamP > 0.01) {
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = `rgba(255, 206, 146, ${c.rim * sunBeamP})`;
+        ctx.beginPath(); ctx.ellipse(x - 40, c.y + c.ry * 0.45, c.rx * 0.72, c.ry * 0.35, -0.03, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
+  // 高空微星
+  if (wideOpenP > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = wideOpenP;
+    ctx.globalCompositeOperation = 'screen';
+    stars.forEach((s) => {
+      const tw = 0.6 + 0.4 * Math.sin(t * 1.5 + s.phase);
+      const a = s.baseA * tw * (1 - s.y / 340);
+      ctx.fillStyle = `rgba(246, 240, 228, ${a.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // 一道破云暖金丁达尔光照向河谷雨雾
+  if (sunBeamP > 0.005) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.filter = 'blur(22px)';
+    const reach = easeOutCubic(sunBeamP);
+    const beamBreathe = 0.92 + 0.08 * Math.sin(t * 1.1);
+    [
+      { x0: 80,  y0: -80, w0: 210, x1: 880,  y1: horizonY + 40, w1: 480, a: 0.22 * beamBreathe },
+      { x0: 320, y0: -80, w0: 140, x1: 1180, y1: horizonY + 40, w1: 340, a: 0.13 * beamBreathe },
+      { x0: -60, y0: 20,  w0: 150, x1: 580,  y1: horizonY + 40, w1: 320, a: 0.11 * beamBreathe },
+    ].forEach((s) => {
+      const curX1 = s.x0 + (s.x1 - s.x0) * reach;
+      const curY1 = s.y0 + (s.y1 - s.y0) * reach;
+      const curW1 = s.w0 + (s.w1 - s.w0) * reach;
+      const g = ctx.createLinearGradient(s.x0, s.y0, curX1, curY1);
+      g.addColorStop(0.00, `rgba(255, 236, 188, ${s.a * 1.25})`);
+      g.addColorStop(0.48, `rgba(252, 214, 154, ${s.a * 0.72})`);
+      g.addColorStop(0.85, `rgba(248, 198, 138, ${s.a * 0.25})`);
+      g.addColorStop(1.00, 'rgba(248, 198, 138, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(s.x0, s.y0); ctx.lineTo(s.x0 + s.w0, s.y0);
+      ctx.lineTo(curX1 + curW1, curY1); ctx.lineTo(curX1, curY1);
+      ctx.closePath(); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // 雨雾中 42° 微光水雾星尘自左向右亮起
+  const sparkSweep = prog(t, 3.5, 6.4);
+  if (sparkSweep > 0.005) {
+    const sparkFadeAfter = 1 - 0.55 * easeInOutCubic(prog(t, 6.6, 8.8));
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    arcMistSparks.forEach((sp) => {
+      if (sp.y > horizonY + 12) return;
+      const lit = easeOutCubic(clamp01((sparkSweep - sp.order * 0.68) / 0.32));
+      if (lit <= 0.01) return;
+      const tw = 0.72 + 0.28 * Math.sin(t * 2.6 + sp.phase);
+      const a = 0.55 * lit * tw * sparkFadeAfter;
+      const gr = sp.r * 3.2;
+      const [rr, gg, bb] = sp.col;
+      const g = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, gr);
+      g.addColorStop(0, `rgba(255, 252, 245, ${(a * 0.9).toFixed(3)})`);
+      g.addColorStop(0.38, `rgba(${rr}, ${gg}, ${bb}, ${(a * 0.65).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${rr}, ${gg}, ${bb}, 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, gr, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // 双彩虹自左向右柔和晕染展开
+  bctx.clearRect(0, 0, W, H);
+  if (bowReveal > 0.005) {
+    const breathe = 0.94 + 0.06 * Math.sin(t * 1.15);
+    const secReveal = easeInOutCubic(prog(t, 5.5, 7.9));
+    const sweepP = easeInOutCubic(prog(t, 3.9, 6.9));
+    const startAng = Math.PI;
+    const endAng = Math.PI + Math.PI * sweepP;
+
+    const pGrad = bctx.createRadialGradient(bowCx, bowCy, rVio - 16, bowCx, bowCy, rRed + 18);
+    pGrad.addColorStop(0.00, 'rgba(154, 118, 255, 0)');
+    pGrad.addColorStop(0.16, `rgba(154, 118, 255, ${0.24 * bowReveal * breathe})`);
+    pGrad.addColorStop(0.30, `rgba(104, 152, 255, ${0.28 * bowReveal * breathe})`);
+    pGrad.addColorStop(0.44, `rgba(88, 212, 245, ${0.30 * bowReveal * breathe})`);
+    pGrad.addColorStop(0.58, `rgba(116, 232, 168, ${0.32 * bowReveal * breathe})`);
+    pGrad.addColorStop(0.72, `rgba(255, 226, 128, ${0.38 * bowReveal * breathe})`);
+    pGrad.addColorStop(0.84, `rgba(255, 168, 98, ${0.42 * bowReveal * breathe})`);
+    pGrad.addColorStop(0.92, `rgba(255, 102, 92, ${0.46 * bowReveal * breathe})`);
+    pGrad.addColorStop(1.00, 'rgba(255, 102, 92, 0)');
+
+    bctx.save();
+    bctx.filter = 'blur(10px)';
+    bctx.fillStyle = pGrad;
+    bctx.beginPath();
+    bctx.arc(bowCx, bowCy, rRed + 18, startAng, endAng, false);
+    bctx.arc(bowCx, bowCy, rVio - 16, endAng, startAng, true);
+    bctx.closePath();
+    bctx.fill();
+    bctx.restore();
+
+    if (secReveal > 0.01) {
+      const sGrad = bctx.createRadialGradient(bowCx, bowCy, rSecRed - 14, bowCx, bowCy, rSecVio + 14);
+      sGrad.addColorStop(0.00, 'rgba(255, 116, 104, 0)');
+      sGrad.addColorStop(0.16, `rgba(255, 122, 108, ${0.11 * secReveal * breathe})`);
+      sGrad.addColorStop(0.42, `rgba(255, 218, 128, ${0.10 * secReveal * breathe})`);
+      sGrad.addColorStop(0.74, `rgba(120, 185, 248, ${0.08 * secReveal * breathe})`);
+      sGrad.addColorStop(1.00, 'rgba(138, 124, 248, 0)');
+      bctx.save();
+      bctx.filter = 'blur(13px)';
+      bctx.fillStyle = sGrad;
+      bctx.beginPath();
+      bctx.arc(bowCx, bowCy, rSecVio + 14, startAng, endAng, false);
+      bctx.arc(bowCx, bowCy, rSecRed - 14, endAng, startAng, true);
+      bctx.closePath();
+      bctx.fill();
+      bctx.restore();
+    }
+
+    bctx.save();
+    bctx.globalCompositeOperation = 'destination-in';
+    const hMask = bctx.createLinearGradient(0, horizonY + 20, 0, horizonY - 220);
+    hMask.addColorStop(0, 'rgba(255,255,255,0)');
+    hMask.addColorStop(0.35, 'rgba(255,255,255,0.68)');
+    hMask.addColorStop(1, 'rgba(255,255,255,0.96)');
+    bctx.fillStyle = hMask;
+    bctx.fillRect(0, 0, W, horizonY + 30);
+    bctx.restore();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(bowCanvas, 0, 0);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// =========================================================================
+// LAYER 1, 2, 3: 多平面视差山脉 + 蜿蜒河谷（0.85s 起才穿雾浮现，绝不抢在水珠前面！）
+// =========================================================================
+function drawMultiplaneMountainsAndRiver(t, dolly, landReveal, sunBeamP, bowReveal) {
+  if (landReveal <= 0.005) return;
+
+  // --- LAYER 1: 远山山脉 ---
+  ctx.save();
+  ctx.globalAlpha = landReveal;
+  applyParallax(1.62 - 0.62 * dolly, (1 - dolly) * 190);
+  const mistFar = ctx.createLinearGradient(0, horizonY - 120, 0, horizonY + 30);
+  mistFar.addColorStop(0, 'rgba(218, 172, 146, 0)');
+  mistFar.addColorStop(1, 'rgba(218, 172, 146, 0.16)');
+  ctx.fillStyle = mistFar;
+  ctx.fillRect(-260, horizonY - 120, W + 520, 150);
+
+  traceOrganicRidge(horizonY + 12, 145, 1.4, 0.56);
+  ctx.fillStyle = '#1D2944';
+  ctx.fill();
+  ctx.restore();
+
+  // --- LAYER 2: 中景群山与蜿蜒大河 ---
+  ctx.save();
+  ctx.globalAlpha = landReveal;
+  applyParallax(2.15 - 1.15 * dolly, (1 - dolly) * 340);
+
+  traceOrganicRidge(horizonY + 46, 130, 4.9, 0.72);
+  ctx.fillStyle = '#111A2E';
+  ctx.fill();
+
+  const valleyGrad = ctx.createLinearGradient(0, horizonY + 25, 0, H + 60);
+  valleyGrad.addColorStop(0, '#10182B');
+  valleyGrad.addColorStop(0.5, '#0B1222');
+  valleyGrad.addColorStop(1, '#060A14');
+  ctx.fillStyle = valleyGrad;
+  ctx.fillRect(-260, horizonY + 35, W + 520, H - horizonY + 120);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(942, horizonY + 20);
+  ctx.bezierCurveTo(860, 785, 670, 825, 760, 895);
+  ctx.bezierCurveTo(845, 960, 520, 1020, 340, H + 80);
+  ctx.lineTo(1340, H + 80);
+  ctx.bezierCurveTo(1160, 1010, 1120, 955, 995, 892);
+  ctx.bezierCurveTo(910, 845, 1040, 785, 982, horizonY + 20);
+  ctx.closePath();
+
+  const riverGrad = ctx.createLinearGradient(960, horizonY + 20, 860, H + 40);
+  riverGrad.addColorStop(0.00, `rgba(218, 166, 128, ${0.42 + 0.22 * sunBeamP})`);
+  riverGrad.addColorStop(0.28, '#2C3D63');
+  riverGrad.addColorStop(0.65, '#192948');
+  riverGrad.addColorStop(1.00, '#0C162B');
+  ctx.fillStyle = riverGrad;
+  ctx.fill();
+
+  ctx.clip();
+  if (bowReveal > 0.01) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.translate(0, (horizonY + 25) * 2);
+    ctx.scale(1, -0.58);
+    ctx.globalAlpha = 0.34 * bowReveal;
+    ctx.filter = 'blur(9px)';
+    ctx.drawImage(bowCanvas, 0, 0);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 34; i++) {
+    const f = i / 34;
+    const ry = horizonY + 28 + Math.pow(f, 1.45) * 355;
+    const rw = 36 + f * 240;
+    const drift = Math.sin(t * 1.1 + i * 0.9) * (10 + f * 16);
+    const centerShift = Math.sin(f * Math.PI * 2.1) * 90;
+    const rx = 910 + centerShift - rw * 0.5 + drift;
+    const shimmer = 0.65 + 0.35 * Math.sin(t * 1.9 + i * 1.3);
+    ctx.strokeStyle = `rgba(255, 224, 178, ${((0.16 - f * 0.10) * shimmer).toFixed(3)})`;
+    ctx.lineWidth = 1.0 + f * 1.1;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + rw, ry); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
+
+  // --- LAYER 3: 近景左右两岸山崖剪影（最快视差 3.25 -> 1.00，从左右底边收拢入画）---
+  ctx.save();
+  ctx.globalAlpha = landReveal;
+  applyParallax(3.25 - 2.25 * dolly, (1 - dolly) * 500);
+
+  ctx.beginPath();
+  ctx.moveTo(-260, H + 140);
+  ctx.lineTo(-260, 790);
+  ctx.bezierCurveTo(60, 810, 260, 875, 480, 945);
+  ctx.bezierCurveTo(560, 972, 420, 1030, 310, H + 140);
+  ctx.closePath();
+  ctx.fillStyle = '#070C17';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(W + 260, H + 140);
+  ctx.lineTo(W + 260, 770);
+  ctx.bezierCurveTo(1760, 800, 1520, 865, 1290, 950);
+  ctx.bezierCurveTo(1180, 990, 1280, 1040, 1380, H + 140);
+  ctx.closePath();
+  ctx.fillStyle = '#060A14';
+  ctx.fill();
+  ctx.restore();
+}
+
+// =========================================================================
+// 核心创意：4 颗水珠独立 3D 退远 → 脱壳融成散景微光 → 汇入 220 颗水雾粒子海！
+// =========================================================================
+function drawDropletsDissolvingIntoMistSea(t, dolly) {
+  // 1) 220 颗雨雾微光粒子海（0.45s 起从四周雾中浮现，随镜头同步后退，最终化作山谷湿气）
+  const seaFadeOut = 1 - easeInOutCubic(prog(t, 2.75, 4.6));
+  if (t >= 0.35 && seaFadeOut > 0.005) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    mistSea.forEach((p) => {
+      const appear = easeOutCubic(prog(t, 0.40 + p.appearDelay, 1.55 + p.appearDelay));
+      if (appear <= 0.01) return;
+      // 随镜头后退产生真实 3D 收缩视差
+      const zScale = 1.0 + (1.0 - dolly) * 0.85 * p.depth;
+      const sx = vpX + (p.x - vpX) * zScale;
+      const sy = 460 + (p.y - 460) * zScale;
+      if (sx < -40 || sx > W + 40 || sy < -40 || sy > horizonY + 80) return;
+
+      const tw = 0.68 + 0.32 * Math.sin(t * 2.2 + p.phase);
+      const a = p.baseA * appear * seaFadeOut * tw;
+      const rad = p.r * (0.75 + 0.45 * zScale);
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 3.0);
+      if (p.warm) {
+        g.addColorStop(0, `rgba(255, 246, 224, ${(a * 0.92).toFixed(3)})`);
+        g.addColorStop(0.38, `rgba(248, 206, 146, ${(a * 0.42).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(248, 206, 146, 0)');
+      } else {
+        g.addColorStop(0, `rgba(232, 246, 255, ${(a * 0.88).toFixed(3)})`);
+        g.addColorStop(0.38, `rgba(136, 188, 255, ${(a * 0.38).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(136, 188, 255, 0)');
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sx, sy, rad * 3.0, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // 2) 原本的 4 颗水珠：独立深度退远 + 光瀑先羽化散雾 + 玻璃壳消融成同材质水雾光点！
+  const totalFade = 1 - easeInOutCubic(prog(t, 2.6, 4.1));
+  if (totalFade <= 0.005) return;
+
+  const pMove = easeInOutCubic(prog(t, 0.30, 3.05));
+  // 光瀑在 0.10 -> 1.10s 迅速柔化、缩短并散进暖雾（前 0.30s 水珠同位静起，完美承接 0.35s 叠化零重影！）
+  const ribbonFade = 1 - easeOutCubic(prog(t, 0.10, 1.10));
+  // 硬玻璃球壳在 0.30 -> 1.65s 柔和解体退去
+  const shellFade = 1 - easeInOutCubic(prog(t, 0.30, 1.65));
+  // 中心柔和散景水雾光核在 0.35 -> 1.35s 亮起接棒，与周围 220 颗水雾海融为一体！
+  const mistOrbIn = easeOutCubic(prog(t, 0.35, 1.35));
+
+  act2Drops.forEach((d) => {
+    // 独立 1/z 透视退远 + 自然微漂移
+    const invZ = 1.0 / (1.0 + d.zSpeed * Math.pow(pMove, 1.35));
+    const curR = Math.max(2.6, d.R0 * invZ);
+    const curX = d.targetX + (d.x0 - d.targetX) * invZ + d.driftX * pMove * (1 - pMove);
+    const curY = d.targetY + (d.y0 - d.targetY) * invZ + d.driftY * pMove * (1 - pMove);
+
+    // 2A. 柔化消散中的丝绒七彩光瀑（直接绘于主画布，绝无离屏画布切边！）
+    if (ribbonFade > 0.01 && curR > 10) {
+      const ti = Math.asin(0.8619);
+      const tr = Math.asin(0.8619 / 1.331);
+      const dir1 = ti - tr;
+      const L = 2 * curR * Math.cos(tr);
+      const p1x = curX - curR * Math.cos(ti);
+      const p1y = curY - curR * Math.sin(ti);
+      const p2x = p1x + L * Math.cos(dir1);
+      const p2y = p1y + L * Math.sin(dir1);
+      const dir2 = dir1 + Math.PI - 2 * tr;
+      const p3x = p2x + L * Math.cos(dir2);
+      const p3y = p2y + L * Math.sin(dir2);
+      const dirRed = Math.PI - (4 * tr - 2 * ti);
+      const fanRad = ((d.fanDeg + (1 - ribbonFade) * 14) * Math.PI) / 180;
+      const dirViolet = dirRed - fanRad;
+      const dirMid = dirRed - fanRad * 0.5;
+
+      // 光瀑随消散迅速缩短、扩散变柔
+      const curLen = d.ribbonLen * invZ * (0.28 + 0.72 * ribbonFade);
+      const eRedX = p3x + curLen * Math.cos(dirRed + 0.02);
+      const eRedY = p3y + curLen * Math.sin(dirRed + 0.02);
+      const eVioX = p3x + curLen * Math.cos(dirViolet - 0.02);
+      const eVioY = p3y + curLen * Math.sin(dirViolet - 0.02);
+
+      // 沿光束轴向柔和衰减的七彩薄雾渐变（单层绘制，尾部自然归零）
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = ribbonFade * d.intensity * 0.85;
+      ctx.filter = `blur(${(12 + (1 - ribbonFade) * 28).toFixed(1)}px)`;
+      const gLong = ctx.createLinearGradient(
+        p3x, p3y,
+        p3x + curLen * Math.cos(dirMid), p3y + curLen * Math.sin(dirMid)
+      );
+      gLong.addColorStop(0.00, 'rgba(255, 198, 132, 0.72)');
+      gLong.addColorStop(0.28, 'rgba(132, 224, 196, 0.44)');
+      gLong.addColorStop(0.62, 'rgba(118, 168, 255, 0.22)');
+      gLong.addColorStop(1.00, 'rgba(164, 122, 255, 0)');
+      ctx.fillStyle = gLong;
+      ctx.beginPath();
+      ctx.moveTo(p3x, p3y);
+      ctx.lineTo(eRedX, eRedY);
+      ctx.lineTo(eVioX, eVioY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2B. 玻璃水滴外壳：退远同时迅速柔和虚化解体
+    if (shellFade > 0.01) {
+      const blurAmt = d.blur0 + (1 - shellFade) * 14;
+      ctx.save();
+      ctx.globalAlpha = shellFade;
+      ctx.filter = `blur(${blurAmt.toFixed(1)}px)`;
+
+      // 外围柔光晕
+      const aura = ctx.createRadialGradient(curX, curY, curR * 0.75, curX, curY, curR * 1.55);
+      aura.addColorStop(0, `rgba(128, 188, 255, ${0.20 * d.intensity})`);
+      aura.addColorStop(0.45, `rgba(248, 206, 132, ${0.09 * d.intensity})`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(curX, curY, curR * 1.55, 0, Math.PI * 2); ctx.fill();
+
+      // 深蓝水珠本体
+      const body = ctx.createRadialGradient(
+        curX - curR * 0.34, curY - curR * 0.36, Math.max(1, curR * 0.05),
+        curX + curR * 0.14, curY + curR * 0.16, curR * 1.06
+      );
+      body.addColorStop(0, 'rgba(218, 238, 255, 0.28)');
+      body.addColorStop(0.30, 'rgba(48, 86, 148, 0.28)');
+      body.addColorStop(0.66, 'rgba(10, 22, 46, 0.54)');
+      body.addColorStop(0.90, 'rgba(84, 136, 206, 0.30)');
+      body.addColorStop(1, 'rgba(255, 216, 148, 0.45)');
+      ctx.fillStyle = body;
+      ctx.beginPath(); ctx.arc(curX, curY, curR, 0, Math.PI * 2); ctx.fill();
+
+      // 暖金轮廓边（更早淡去，避免缩小后变硬圈）
+      const rimAlpha = clamp01(shellFade * 1.25 - 0.25);
+      if (rimAlpha > 0.01) {
+        ctx.beginPath(); ctx.arc(curX, curY, curR, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 242, 214, ${(0.58 * rimAlpha).toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.8, curR * 0.01);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2C. 融化后的水雾微光散景核（无缝接棒玻璃球，与 220 颗水雾海完全同质感！）
+    if (mistOrbIn > 0.01) {
+      const orbR = Math.max(5.5, curR * 1.65);
+      const tw = 0.78 + 0.22 * Math.sin(t * 2.4 + d.phase);
+      const orbA = mistOrbIn * totalFade * d.intensity * 0.72 * tw;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const g = ctx.createRadialGradient(curX, curY, 0, curX, curY, orbR * 2.2);
+      g.addColorStop(0.00, `rgba(255, 250, 238, ${(orbA * 0.95).toFixed(3)})`);
+      g.addColorStop(0.28, `rgba(248, 214, 158, ${(orbA * 0.46).toFixed(3)})`);
+      g.addColorStop(0.65, `rgba(148, 198, 255, ${(orbA * 0.18).toFixed(3)})`);
+      g.addColorStop(1.00, 'rgba(148, 198, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(curX, curY, orbR * 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  });
+}
+
+// 退远穿过雨雾层时短暂掠过镜头的柔和空气薄雾（增强“穿雾拉远”体感）
+function drawPassingCloudVeil(t) {
+  const veilP = Math.sin(prog(t, 0.35, 2.55) * Math.PI);
+  if (veilP <= 0.01) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.filter = 'blur(42px)';
+  const g = ctx.createRadialGradient(W * 0.5, H * 0.55, 80, W * 0.5, H * 0.55, 1150);
+  g.addColorStop(0, `rgba(150, 186, 235, ${(0.14 * veilP).toFixed(3)})`);
+  g.addColorStop(0.55, `rgba(218, 182, 148, ${(0.07 * veilP).toFixed(3)})`);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+window.renderFrame = function (frame, totalFrames = 300, fps = 30) {
+  const t = frame / fps;
+  ctx.clearRect(0, 0, W, H);
+
+  // 8fps 胶片颗粒
+  const grainSeed = (Math.floor(frame / 4) % 97) + 1;
+  document.getElementById('grain-turb').setAttribute('seed', String(grainSeed));
+
+  // 核心进度曲线：
+  // 0.0 - 2.6s: 4 颗水珠退远融雾、汇入 220 颗水雾海
+  // 0.65 - 2.6s: 天穹展宽 + 山川河流穿雾浮现
+  // 0.7 - 4.4s: 4 层视差山河倒飞落位
+  const wideOpenP = easeInOutCubic(prog(t, 0.55, 2.35));
+  const landReveal = easeInOutCubic(prog(t, 0.85, 2.45));
+  const dolly = easeOutQuart(prog(t, 0.75, 4.45));
+  const sunBeamP = easeInOutCubic(prog(t, 2.4, 5.0));
+  const bowReveal = easeInOutCubic(prog(t, 3.7, 6.9));
+
+  // 1. 远景天空与双彩虹
+  drawLayer0SkyAndRainbow(t, dolly, wideOpenP, sunBeamP, bowReveal);
+  // 2. 四层视差山脉与蜿蜒大河（0.85s 起穿雾浮现，水珠在前、山河在后）
+  drawMultiplaneMountainsAndRiver(t, dolly, landReveal, sunBeamP, bowReveal);
+  // 3. 核心创意：4 颗水珠退远脱壳融成微光、融入 220 颗雨雾粒子海
+  drawDropletsDissolvingIntoMistSea(t, dolly);
+  // 4. 穿雾薄纱增强镜头后退的空气感
+  drawPassingCloudVeil(t);
+
+  // 无框电影字幕
+  const capEl = document.getElementById('caption');
+  let capHtml = '';
+  let capAlpha = 0;
+  for (const c of captions) {
+    if (t >= c.t0 && t <= c.t1) {
+      const fIn = prog(t, c.t0, c.t0 + 0.5);
+      const fOut = 1 - prog(t, c.t1 - 0.5, c.t1);
+      capAlpha = Math.min(fIn, fOut);
+      capHtml = c.html;
+      break;
+    }
+  }
+  capEl.innerHTML = capHtml;
+  capEl.style.opacity = capAlpha.toFixed(3);
+  capEl.style.transform = `translateY(${((1 - capAlpha) * 7).toFixed(2)}px)`;
+
+  // 结尾优雅渐暗落幕
+  const fOut = easeInOutCubic(prog(t, 8.9, 10.0));
+  document.getElementById('curtain').style.opacity = fOut.toFixed(3);
+};
+
+window.renderFrame(210, 300, 30);
+</script>
+</body>
+</html>

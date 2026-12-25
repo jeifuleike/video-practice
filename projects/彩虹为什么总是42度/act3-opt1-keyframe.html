@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1.0" />
+<title>Act 3 方案 1 首帧 · 穿雾拉焦与夕阳托起彩虹</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: #060B18;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to top, rgba(4, 7, 14, 0.72) 0%, rgba(4, 7, 14, 0) 18%),
+      radial-gradient(ellipse 90% 88% at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(3, 6, 13, 0.54) 100%);
+  }
+  .grain {
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: 0.036; mix-blend-mode: overlay;
+  }
+  .caption-wrap {
+    position: absolute; left: 0; right: 0; bottom: 44px;
+    display: flex; justify-content: center; z-index: 20; pointer-events: none;
+  }
+  .caption-text {
+    font-size: 32px; font-weight: 300; letter-spacing: 0.08em; color: #F6F2E9;
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92), 0 6px 32px rgba(0, 0, 0, 0.82);
+  }
+  .caption-text em { font-style: normal; color: #F3C677; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="sky" width="1920" height="1080"></canvas>
+  <div class="vignette"></div>
+  <svg class="grain" width="1920" height="1080" aria-hidden="true">
+    <filter id="film-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch" seed="61" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="1920" height="1080" filter="url(#film-grain)" />
+  </svg>
+  <div class="caption-wrap">
+    <div class="caption-text">当太阳低过 <em>42°</em>，彩虹便从地平线缓缓升起。</div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d');
+const W = 1920, H = 1080;
+
+const bowCanvas = document.createElement('canvas');
+bowCanvas.width = W; bowCanvas.height = H;
+const bctx = bowCanvas.getContext('2d');
+
+const horizonY = 835;
+// 夕阳西沉中：彩虹正从地平线缓缓升起（圆心位于 cy=1050，展现真实托升感）
+const cx = 980, cy = 1045;
+const rVio = 625, rRed = 690;
+const rSecRed = 828, rSecVio = 890;
+
+// 1. 暖金夕阳破云天空
+const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+skyGrad.addColorStop(0.00, '#070E1F');
+skyGrad.addColorStop(0.30, '#0F1E3A');
+skyGrad.addColorStop(0.62, '#1F3154');
+skyGrad.addColorStop(0.84, '#454361');
+skyGrad.addColorStop(0.95, '#8A6064');
+skyGrad.addColorStop(1.00, '#D99464');
+ctx.fillStyle = skyGrad;
+ctx.fillRect(0, 0, W, horizonY + 4);
+
+// 左侧西沉低空暖阳霞光
+ctx.save();
+ctx.globalCompositeOperation = 'screen';
+const sunGlow = ctx.createRadialGradient(260, horizonY - 40, 20, 420, horizonY - 60, 1180);
+sunGlow.addColorStop(0.00, 'rgba(255, 218, 152, 0.48)');
+sunGlow.addColorStop(0.28, 'rgba(242, 168, 108, 0.24)');
+sunGlow.addColorStop(0.62, 'rgba(135, 134, 185, 0.08)');
+sunGlow.addColorStop(1.00, 'rgba(0, 0, 0, 0)');
+ctx.fillStyle = sunGlow;
+ctx.fillRect(0, 0, W, horizonY);
+
+// 亚历山大暗带（主虹内侧提亮）
+const innerBright = ctx.createRadialGradient(cx, cy, rVio * 0.25, cx, cy, rRed + 12);
+innerBright.addColorStop(0.00, 'rgba(215, 224, 248, 0.08)');
+innerBright.addColorStop(0.76, 'rgba(225, 232, 250, 0.11)');
+innerBright.addColorStop(1.00, 'rgba(0, 0, 0, 0)');
+ctx.fillStyle = innerBright;
+ctx.fillRect(0, 0, W, horizonY);
+ctx.restore();
+
+// 退散积云 + 暖金丁达尔斜光
+[
+  { x: 260, y: 210, rx: 420, ry: 108, a: 0.28, rim: 0.18 },
+  { x: 720, y: 155, rx: 460, ry: 112, a: 0.24, rim: 0.14 },
+  { x: 1380, y: 195, rx: 520, ry: 128, a: 0.34, rim: 0.14 },
+  { x: 1760, y: 310, rx: 440, ry: 120, a: 0.30, rim: 0.14 },
+  { x: 1520, y: 520, rx: 420, ry: 95,  a: 0.20, rim: 0.12 },
+].forEach((c) => {
+  ctx.save();
+  ctx.filter = 'blur(34px)';
+  ctx.fillStyle = `rgba(12, 22, 42, ${c.a})`;
+  ctx.beginPath();
+  ctx.ellipse(c.x, c.y, c.rx, c.ry, -0.04, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = `rgba(255, 206, 146, ${c.rim})`;
+  ctx.beginPath();
+  ctx.ellipse(c.x - 45, c.y + c.ry * 0.45, c.rx * 0.72, c.ry * 0.35, -0.03, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+});
+
+// 明显斜向丁达尔夕阳破云光束（随太阳下沉转动！）
+ctx.save();
+ctx.globalCompositeOperation = 'screen';
+ctx.filter = 'blur(22px)';
+[
+  { x0: -60, y0: 240, x1: 980,  y1: horizonY, w0: 120, w1: 320, a: 0.11 },
+  { x0: -60, y0: 420, x1: 1280, y1: horizonY, w0: 100, w1: 280, a: 0.085 },
+  { x0: 120, y0: 100, x1: 1120, y1: horizonY, w0: 90,  w1: 240, a: 0.065 },
+].forEach((r) => {
+  const g = ctx.createLinearGradient(r.x0, r.y0, r.x1, r.y1);
+  g.addColorStop(0, `rgba(255, 228, 174, ${r.a})`);
+  g.addColorStop(0.65, `rgba(248, 206, 152, ${r.a * 0.55})`);
+  g.addColorStop(1, 'rgba(248, 206, 152, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(r.x0, r.y0);
+  ctx.lineTo(r.x0, r.y0 + r.w0);
+  ctx.lineTo(r.x1 + r.w1, r.y1);
+  ctx.lineTo(r.x1, r.y1);
+  ctx.closePath();
+  ctx.fill();
+});
+ctx.restore();
+
+// 2. 正在升起的真实双彩虹
+const pGrad = bctx.createRadialGradient(cx, cy, rVio - 16, cx, cy, rRed + 18);
+pGrad.addColorStop(0.00, 'rgba(154, 118, 255, 0)');
+pGrad.addColorStop(0.16, 'rgba(154, 118, 255, 0.25)');
+pGrad.addColorStop(0.30, 'rgba(104, 152, 255, 0.29)');
+pGrad.addColorStop(0.44, 'rgba(88, 212, 245, 0.31)');
+pGrad.addColorStop(0.58, 'rgba(116, 232, 168, 0.33)');
+pGrad.addColorStop(0.72, 'rgba(255, 226, 128, 0.40)');
+pGrad.addColorStop(0.84, 'rgba(255, 168, 98, 0.44)');
+pGrad.addColorStop(0.92, 'rgba(255, 102, 92, 0.48)');
+pGrad.addColorStop(1.00, 'rgba(255, 102, 92, 0)');
+bctx.save();
+bctx.filter = 'blur(9px)';
+bctx.fillStyle = pGrad;
+bctx.beginPath();
+bctx.arc(cx, cy, rRed + 18, Math.PI, 0, false);
+bctx.arc(cx, cy, rVio - 16, 0, Math.PI, true);
+bctx.closePath();
+bctx.fill();
+bctx.restore();
+
+const sGrad = bctx.createRadialGradient(cx, cy, rSecRed - 14, cx, cy, rSecVio + 14);
+sGrad.addColorStop(0.00, 'rgba(255, 116, 104, 0)');
+sGrad.addColorStop(0.18, 'rgba(255, 122, 108, 0.11)');
+sGrad.addColorStop(0.42, 'rgba(255, 218, 128, 0.10)');
+sGrad.addColorStop(0.72, 'rgba(120, 185, 248, 0.08)');
+sGrad.addColorStop(1.00, 'rgba(138, 124, 248, 0)');
+bctx.save();
+bctx.filter = 'blur(13px)';
+bctx.fillStyle = sGrad;
+bctx.beginPath();
+bctx.arc(cx, cy, rSecVio + 14, Math.PI, 0, false);
+bctx.arc(cx, cy, rSecRed - 14, 0, Math.PI, true);
+bctx.closePath();
+bctx.fill();
+bctx.restore();
+
+bctx.save();
+bctx.globalCompositeOperation = 'destination-in';
+const hMask = bctx.createLinearGradient(0, horizonY + 8, 0, horizonY - 220);
+hMask.addColorStop(0, 'rgba(255,255,255,0)');
+hMask.addColorStop(0.35, 'rgba(255,255,255,0.68)');
+hMask.addColorStop(1, 'rgba(255,255,255,0.96)');
+bctx.fillStyle = hMask;
+bctx.fillRect(0, 0, W, horizonY + 12);
+bctx.restore();
+
+ctx.save();
+ctx.globalCompositeOperation = 'screen';
+ctx.drawImage(bowCanvas, 0, 0);
+ctx.restore();
+
+// 3. 自然起伏远山与镜面湖泊
+function drawOrganicRidge(baseY, amp, seed, fill) {
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY + 8);
+  for (let i = 0; i <= 180; i++) {
+    const x = (i / 180) * W;
+    const nx = x * 0.0022 + seed;
+    const h = Math.sin(nx) * 0.52 + Math.sin(nx * 2.3 + 1.4) * 0.28 + Math.sin(nx * 5.1 + 2.7) * 0.13 + Math.sin(nx * 11.7 + 0.8) * 0.05;
+    const valley = 0.65 + 0.35 * Math.pow((x - W * 0.5) / (W * 0.5), 2);
+    ctx.lineTo(x, baseY - (h * 0.5 + 0.5) * amp * valley);
+  }
+  ctx.lineTo(W, horizonY + 8);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+drawOrganicRidge(horizonY - 12, 88, 1.2, 'rgba(28, 36, 58, 0.72)');
+drawOrganicRidge(horizonY - 4,  54, 4.7, 'rgba(15, 22, 38, 0.88)');
+drawOrganicRidge(horizonY + 2,  24, 9.1, '#090F1D');
+
+const lakeGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+lakeGrad.addColorStop(0, '#182238');
+lakeGrad.addColorStop(0.3, '#0D1528');
+lakeGrad.addColorStop(1, '#050811');
+ctx.fillStyle = lakeGrad;
+ctx.fillRect(0, horizonY, W, H - horizonY);
+
+ctx.save();
+ctx.beginPath(); ctx.rect(0, horizonY, W, H - horizonY); ctx.clip();
+ctx.globalCompositeOperation = 'screen';
+const refWarm = ctx.createRadialGradient(360, horizonY + 12, 10, 480, horizonY + 80, 820);
+refWarm.addColorStop(0, 'rgba(248, 184, 128, 0.30)');
+refWarm.addColorStop(0.5, 'rgba(130, 128, 178, 0.08)');
+refWarm.addColorStop(1, 'rgba(0,0,0,0)');
+ctx.fillStyle = refWarm;
+ctx.fillRect(0, horizonY, W, H - horizonY);
+
+ctx.save();
+ctx.translate(0, horizonY * 2); ctx.scale(1, -0.45);
+ctx.globalAlpha = 0.25; ctx.filter = 'blur(8px)';
+ctx.drawImage(bowCanvas, 0, 0);
+ctx.restore();
+ctx.restore();
+
+// 4. 关键衔接元素：镜头边缘正在虚化掠过的 Act 2 前景水晶大水滴（穿雾拉焦感！）
+const passDrops = [
+  { x: 165,  y: 255, r: 92,  blur: 14, a: 0.42 },
+  { x: 1755, y: 270, r: 112, blur: 16, a: 0.38 },
+  { x: 1640, y: 695, r: 58,  blur: 11, a: 0.34 },
+  { x: 245,  y: 665, r: 50,  blur: 10, a: 0.34 },
+];
+passDrops.forEach((d) => {
+  ctx.save();
+  ctx.filter = `blur(${d.blur}px)`;
+  const g = ctx.createRadialGradient(d.x - d.r * 0.34, d.y - d.r * 0.34, 4, d.x, d.y, d.r);
+  g.addColorStop(0, `rgba(255, 244, 222, ${d.a})`);
+  g.addColorStop(0.45, `rgba(74, 118, 186, ${d.a * 0.45})`);
+  g.addColorStop(0.86, `rgba(248, 206, 134, ${d.a * 0.72})`);
+  g.addColorStop(1, 'rgba(248, 206, 134, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+});
+</script>
+</body>
+</html>

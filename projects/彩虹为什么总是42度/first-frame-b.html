@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1.0" />
+<title>方案 B · 浮光琥珀手记 · 为什么彩虹总是 42°</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #080C15;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: radial-gradient(ellipse 80% 78% at 62% 50%, #141E33 0%, #0B111E 54%, #060911 100%);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+  }
+  /* 左上暖金环境漫反射 */
+  .ambient-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 52% 48% at 16% 18%, rgba(243, 198, 119, 0.085) 0%, rgba(243, 198, 119, 0) 70%),
+      radial-gradient(ellipse 46% 46% at 66% 52%, rgba(120, 178, 255, 0.07) 0%, rgba(120, 178, 255, 0) 68%);
+  }
+  /* 边缘暗角 */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 84% 82% at 52% 50%, rgba(0, 0, 0, 0) 50%, rgba(3, 5, 10, 0.52) 100%);
+  }
+  /* 3.5% 电影颗粒 */
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.036;
+    mix-blend-mode: overlay;
+  }
+  /* 左侧天文馆手记排版 */
+  .header-block {
+    position: absolute;
+    left: 104px;
+    top: 76px;
+    max-width: 820px;
+    z-index: 10;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: "JetBrainsMono NF", "JetBrains Mono", Consolas, monospace;
+    font-size: 16px;
+    letter-spacing: 0.24em;
+    color: rgba(243, 198, 119, 0.85);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .eyebrow::before {
+    content: "";
+    display: inline-block;
+    width: 28px;
+    height: 1px;
+    background: rgba(243, 198, 119, 0.7);
+  }
+  .title {
+    font-family: "Songti SC", "SimSun", "STSong", "Noto Serif SC", Georgia, serif;
+    font-size: 66px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    color: #F7F2E8;
+    text-shadow: 0 8px 36px rgba(0, 0, 0, 0.52);
+  }
+  .title .deg {
+    color: #F3C677;
+    font-family: "JetBrainsMono NF", "JetBrains Mono", Georgia, serif;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+  .subtitle-note {
+    margin-top: 20px;
+    font-size: 22px;
+    font-weight: 300;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: rgba(226, 232, 240, 0.72);
+  }
+  /* 左下极简物理读数 */
+  .metrics {
+    position: absolute;
+    left: 108px;
+    bottom: 132px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .metric-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: "JetBrainsMono NF", "JetBrains Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 18px;
+    color: rgba(241, 245, 249, 0.82);
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .metric-label {
+    color: rgba(203, 213, 225, 0.58);
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    width: 112px;
+  }
+  .metric-val {
+    color: #F8F5EE;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .metric-n {
+    color: rgba(243, 198, 119, 0.65);
+    font-size: 15px;
+    margin-left: 6px;
+  }
+  .hairline {
+    width: 260px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(243, 198, 119, 0.45) 0%, rgba(243, 198, 119, 0) 100%);
+    margin: 4px 0;
+  }
+  /* 底部居中诗意字幕条（16:9 安全区） */
+  .caption-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 34px;
+    display: flex;
+    justify-content: center;
+    z-index: 20;
+  }
+  .caption-pill {
+    padding: 13px 34px;
+    border-radius: 999px;
+    background: rgba(9, 13, 23, 0.72);
+    border: 1px solid rgba(243, 198, 119, 0.24);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    font-size: 30px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: #F5F1E8;
+  }
+  .caption-pill em {
+    font-style: normal;
+    color: #F3C677;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="optics" width="1920" height="1080"></canvas>
+  <div class="ambient-sheen"></div>
+  <div class="vignette"></div>
+  <svg class="grain" width="1920" height="1080" aria-hidden="true">
+    <filter id="film-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch" seed="17" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="1920" height="1080" filter="url(#film-grain)" />
+  </svg>
+
+  <div class="header-block">
+    <div class="eyebrow">Optical Essay · 01</div>
+    <h1 class="title">为什么彩虹总是 <span class="deg">42°</span></h1>
+    <p class="subtitle-note">200 束平行光在单颗水滴中的折射、反射与焦散汇聚</p>
+  </div>
+
+  <div class="metrics">
+    <div class="hairline"></div>
+    <div class="metric-row">
+      <span class="dot" style="background:#FF5E57; box-shadow:0 0 10px #FF5E57;"></span>
+      <span class="metric-label">红光 656 nm</span>
+      <span class="metric-val">42.37°</span>
+      <span class="metric-n">n = 1.331</span>
+    </div>
+    <div class="metric-row">
+      <span class="dot" style="background:#FFD166; box-shadow:0 0 10px #FFD166;"></span>
+      <span class="metric-label">黄光 589 nm</span>
+      <span class="metric-val">42.08°</span>
+      <span class="metric-n">n = 1.333</span>
+    </div>
+    <div class="metric-row">
+      <span class="dot" style="background:#4CE0B3; box-shadow:0 0 10px #4CE0B3;"></span>
+      <span class="metric-label">绿光 532 nm</span>
+      <span class="metric-val">41.79°</span>
+      <span class="metric-n">n = 1.335</span>
+    </div>
+    <div class="metric-row">
+      <span class="dot" style="background:#9B72FF; box-shadow:0 0 10px #9B72FF;"></span>
+      <span class="metric-label">紫光 405 nm</span>
+      <span class="metric-val">40.51°</span>
+      <span class="metric-n">n = 1.344</span>
+    </div>
+  </div>
+
+  <div class="caption-wrap">
+    <div class="caption-pill">
+      你看到的每一道彩虹，都是亿万颗水滴在 <em>42°</em> 上为你折回的同一束光。
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('optics');
+const ctx = canvas.getContext('2d');
+const W = 1920, H = 1080;
+
+// 水滴中心与半径（偏右上黄金构图，让左下 42° 虹彩焦散光带完整舒展在字幕上方）
+const cx = 1310, cy = 418, R = 268;
+
+// 1. 天文馆星图极坐标底网（极克制暖金细线）
+function drawAstronomicalGrid() {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // 同心圆环
+  const radii = [R * 1.32, R * 1.72, R * 2.18, R * 2.75];
+  radii.forEach((r, idx) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.strokeStyle = idx === 0 ? 'rgba(243, 198, 119, 0.11)' : 'rgba(243, 198, 119, 0.045)';
+    ctx.lineWidth = 1;
+    if (idx === 1) ctx.setLineDash([4, 8]);
+    else ctx.setLineDash([]);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // 放射状角度线（每 15° 一条，极淡）
+  for (let deg = 0; deg < 360; deg += 15) {
+    const rad = (deg * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(rad) * (R * 1.12), Math.sin(rad) * (R * 1.12));
+    ctx.lineTo(Math.cos(rad) * (R * 2.8), Math.sin(rad) * (R * 2.8));
+    ctx.strokeStyle = deg % 45 === 0 ? 'rgba(243, 198, 119, 0.075)' : 'rgba(243, 198, 119, 0.032)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // 刻度短线（外环）
+  const tickR = R * 1.32;
+  for (let deg = 0; deg < 360; deg += 5) {
+    const rad = (deg * Math.PI) / 180;
+    const len = deg % 30 === 0 ? 10 : 5;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(rad) * tickR, Math.sin(rad) * tickR);
+    ctx.lineTo(Math.cos(rad) * (tickR + len), Math.sin(rad) * (tickR + len));
+    ctx.strokeStyle = deg % 30 === 0 ? 'rgba(243, 198, 119, 0.22)' : 'rgba(243, 198, 119, 0.09)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// 2. 微光散景星尘（确定性伪随机，营造深空微光氛围）
+function drawBokehDust() {
+  let seed = 42137;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 65; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const r = 1.2 + Math.pow(rand(), 2.6) * 26;
+    const isWarm = rand() > 0.42;
+    const alpha = r > 10 ? 0.028 + rand() * 0.035 : 0.08 + rand() * 0.14;
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    if (isWarm) {
+      grad.addColorStop(0, `rgba(248, 212, 140, ${alpha})`);
+      grad.addColorStop(0.5, `rgba(243, 198, 119, ${alpha * 0.35})`);
+      grad.addColorStop(1, 'rgba(243, 198, 119, 0)');
+    } else {
+      grad.addColorStop(0, `rgba(170, 210, 255, ${alpha})`);
+      grad.addColorStop(0.5, `rgba(120, 175, 255, ${alpha * 0.3})`);
+      grad.addColorStop(1, 'rgba(120, 175, 255, 0)');
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 3. 精确斯涅尔定律计算单束光在圆形水滴内的路径
+// 光线从左侧水平向右 (+x) 射入上半球，碰撞参数 b in (0, 1)（y_in = cy - b * R）
+function traceRay(b, n) {
+  const ti = Math.asin(b);
+  const tr = Math.asin(b / n);
+
+  // 入射点 P1（水滴左上半球）
+  const p1x = cx - R * Math.cos(ti);
+  const p1y = cy - R * Math.sin(ti);
+
+  // 水滴内第一次折射方向角（在 canvas 坐标系 y 向下，向右为 0，向下偏转 ti - tr）
+  const dir1 = ti - tr;
+
+  // P1 相对圆心的极角 phi1 = PI + ti（在 canvas 中 y 向上为负，所以是 PI + ti? 核对：cos(PI+ti)=-cos(ti), sin(PI+ti)=-sin(ti) -> 正确！）
+  const phi1 = Math.PI + ti;
+  // 弦对应的圆心角推进为 PI - 2*tr（顺时针，在 canvas 中角度增大为顺时针 -> 核对：从左上方沿 dir1 向右下方走，逆时针还是顺时针？
+  // 圆心在 (0,0)，P1=(-cos ti, -sin ti)。向量 dir1=(cos(ti-tr), sin(ti-tr))。
+  // 从 P1 出发沿 dir1 走 2*R*cos(tr)：
+  const L = 2 * R * Math.cos(tr);
+  const p2x = p1x + L * Math.cos(dir1);
+  const p2y = p1y + L * Math.sin(dir1);
+
+  // 在 P2 发生内反射：入射角 tr，出射方向角相对 dir1 顺时针转 PI - 2*tr
+  const dir2 = dir1 + Math.PI - 2 * tr;
+  const p3x = p2x + L * Math.cos(dir2);
+  const p3y = p2y + L * Math.sin(dir2);
+
+  // 在 P3 折射出射：偏向角（相对反向入射光 -x 即 PI）为 D = 4*tr - 2*ti，朝左下方出射
+  // 在 canvas 中 -x 是 PI，向下方（+y）偏折角度 D -> dir3 = PI - D！
+  // 核对：cos(PI - D) = -cos(D) < 0（向左），sin(PI - D) = +sin(D) > 0（向下）！完全准确！
+  const D = 4 * tr - 2 * ti;
+  const dir3 = Math.PI - D;
+
+  return { p1x, p1y, p2x, p2y, p3x, p3y, dir3, D, ti, tr };
+}
+
+// 4. 绘制水滴玻璃本体（底层折射暗透 + 菲涅尔高光边缘）
+function drawDropletBase() {
+  ctx.save();
+  // 外围极柔光晕
+  const outerGlow = ctx.createRadialGradient(cx, cy, R * 0.88, cx, cy, R * 1.24);
+  outerGlow.addColorStop(0, 'rgba(130, 185, 255, 0.14)');
+  outerGlow.addColorStop(0.45, 'rgba(243, 198, 119, 0.055)');
+  outerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = outerGlow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 1.24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 水滴内部玻璃球体
+  const bodyGrad = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.34, R * 0.08, cx, cy, R);
+  bodyGrad.addColorStop(0, 'rgba(165, 208, 255, 0.14)');
+  bodyGrad.addColorStop(0.55, 'rgba(24, 42, 74, 0.26)');
+  bodyGrad.addColorStop(0.86, 'rgba(70, 115, 175, 0.16)');
+  bodyGrad.addColorStop(1, 'rgba(243, 214, 158, 0.28)');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// 5. 绘制 200 束真实物理光线与 Additive 焦散虹彩
+function drawOpticalCaustics() {
+  // 7 波长光谱（物理折射率 + 高级胶片感虹彩色值，不过曝不廉价）
+  const spectrum = [
+    { n: 1.3310, color: '255, 92, 82' },   // 红 656nm
+    { n: 1.3324, color: '255, 160, 74' },  // 橙
+    { n: 1.3336, color: '255, 214, 102' }, // 黄 589nm
+    { n: 1.3354, color: '86, 224, 168' },  // 绿 532nm
+    { n: 1.3380, color: '72, 200, 245' },  // 青
+    { n: 1.3410, color: '96, 138, 255' },  // 蓝
+    { n: 1.3442, color: '164, 108, 255' }, // 紫 405nm
+  ];
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  const rayCount = 190;
+  // 先画入射平行白光（柔和渐隐进水滴）
+  for (let i = 0; i < rayCount; i++) {
+    const b = 0.08 + (i / (rayCount - 1)) * 0.895;
+    const ti = Math.asin(b);
+    const p1x = cx - R * Math.cos(ti);
+    const p1y = cy - R * Math.sin(ti);
+    const startX = 120;
+
+    // 接近临界角 b_max≈0.86 附近稍微亮一点，模拟真实视觉聚焦引导
+    const boost = Math.exp(-Math.pow((b - 0.86) / 0.14, 2)) * 0.045;
+    const grad = ctx.createLinearGradient(startX, p1y, p1x, p1y);
+    grad.addColorStop(0, 'rgba(248, 242, 230, 0)');
+    grad.addColorStop(0.35, `rgba(248, 242, 230, ${0.022 + boost * 0.45})`);
+    grad.addColorStop(1, `rgba(255, 248, 236, ${0.055 + boost})`);
+
+    ctx.beginPath();
+    ctx.moveTo(startX, p1y);
+    ctx.lineTo(p1x, p1y);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+  }
+
+  // 再画水滴内两次光路 + 出射虹彩焦散
+  for (let s = 0; s < spectrum.length; s++) {
+    const { n, color } = spectrum[s];
+    for (let i = 0; i < rayCount; i++) {
+      const b = 0.08 + (i / (rayCount - 1)) * 0.895;
+      const ray = traceRay(b, n);
+
+      // 内部两段路径（极细低透明度，形成水滴内部柔光交织）
+      ctx.beginPath();
+      ctx.moveTo(ray.p1x, ray.p1y);
+      ctx.lineTo(ray.p2x, ray.p2y);
+      ctx.lineTo(ray.p3x, ray.p3y);
+      ctx.strokeStyle = `rgba(${color}, 0.015)`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // 出射光路（延长至屏幕左下边缘，自然叠加出 42° 焦散亮带！）
+      const outLen = 1380;
+      const ex = ray.p3x + outLen * Math.cos(ray.dir3);
+      const ey = ray.p3y + outLen * Math.sin(ray.dir3);
+
+      // 靠近各色临界角 b_max 附近柔和增强饱和辉光，模拟真实光学焦散过曝柔晕
+      const bPeak = Math.sqrt((4 - n * n) / 3);
+      const nearCaustic = Math.exp(-Math.pow((b - bPeak) / 0.065, 2));
+      const baseAlpha = 0.044 + nearCaustic * 0.055;
+
+      const outGrad = ctx.createLinearGradient(ray.p3x, ray.p3y, ex, ey);
+      outGrad.addColorStop(0, `rgba(${color}, ${baseAlpha})`);
+      outGrad.addColorStop(0.55, `rgba(${color}, ${baseAlpha * 0.65})`);
+      outGrad.addColorStop(1, `rgba(${color}, 0)`);
+
+      ctx.beginPath();
+      ctx.moveTo(ray.p3x, ray.p3y);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = outGrad;
+      ctx.lineWidth = 2.4 + nearCaustic * 2.2;
+      ctx.stroke();
+    }
+  }
+
+  // 6. 高亮主射线（精确红光临界角 b_max = 0.8619 -> 42.37°），作为视觉锚点
+  const bHero = 0.8619;
+  const hero = traceRay(bHero, 1.331);
+  // 入射暖白主线（从标题下方右侧温和起笔，不穿过主标题）
+  const inHeroGrad = ctx.createLinearGradient(680, hero.p1y, hero.p1x, hero.p1y);
+  inHeroGrad.addColorStop(0, 'rgba(255, 246, 224, 0)');
+  inHeroGrad.addColorStop(0.38, 'rgba(255, 246, 224, 0.42)');
+  inHeroGrad.addColorStop(1, 'rgba(255, 248, 232, 0.90)');
+  ctx.beginPath();
+  ctx.moveTo(680, hero.p1y);
+  ctx.lineTo(hero.p1x, hero.p1y);
+  ctx.strokeStyle = inHeroGrad;
+  ctx.lineWidth = 1.9;
+  ctx.stroke();
+
+  // 水滴内折射+反射主线（暖金红）
+  ctx.beginPath();
+  ctx.moveTo(hero.p1x, hero.p1y);
+  ctx.lineTo(hero.p2x, hero.p2y);
+  ctx.lineTo(hero.p3x, hero.p3y);
+  ctx.strokeStyle = 'rgba(255, 198, 130, 0.62)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // 出射 42.37° 焦散脊线
+  const heroEx = hero.p3x + 950 * Math.cos(hero.dir3);
+  const heroEy = hero.p3y + 950 * Math.sin(hero.dir3);
+  const heroOutGrad = ctx.createLinearGradient(hero.p3x, hero.p3y, heroEx, heroEy);
+  heroOutGrad.addColorStop(0, 'rgba(255, 140, 110, 0.92)');
+  heroOutGrad.addColorStop(0.55, 'rgba(255, 110, 96, 0.55)');
+  heroOutGrad.addColorStop(1, 'rgba(255, 96, 86, 0)');
+  ctx.beginPath();
+  ctx.moveTo(hero.p3x, hero.p3y);
+  ctx.lineTo(heroEx, heroEy);
+  ctx.strokeStyle = heroOutGrad;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // 三个关键折射/反射光点
+  [
+    [hero.p1x, hero.p1y, 'rgba(255, 248, 230, 0.95)'],
+    [hero.p2x, hero.p2y, 'rgba(243, 198, 119, 0.92)'],
+    [hero.p3x, hero.p3y, 'rgba(255, 135, 115, 0.95)'],
+  ].forEach(([px, py, col]) => {
+    const dotGlow = ctx.createRadialGradient(px, py, 0, px, py, 16);
+    dotGlow.addColorStop(0, col);
+    dotGlow.addColorStop(0.35, 'rgba(243, 198, 119, 0.35)');
+    dotGlow.addColorStop(1, 'rgba(243, 198, 119, 0)');
+    ctx.fillStyle = dotGlow;
+    ctx.beginPath();
+    ctx.arc(px, py, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFDF8';
+    ctx.beginPath();
+    ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+  return hero;
+}
+
+// 7. 水滴表层菲涅尔玻璃高光与轮廓（叠在光路上方，立体通透）
+function drawDropletGlassOverlay() {
+  ctx.save();
+  // 细玻璃轮廓
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  const rimGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  rimGrad.addColorStop(0, 'rgba(255, 244, 214, 0.62)');
+  rimGrad.addColorStop(0.35, 'rgba(165, 210, 255, 0.25)');
+  rimGrad.addColorStop(0.7, 'rgba(130, 170, 230, 0.16)');
+  rimGrad.addColorStop(1, 'rgba(243, 198, 119, 0.52)');
+  ctx.strokeStyle = rimGrad;
+  ctx.lineWidth = 2.0;
+  ctx.stroke();
+
+  // 左上弧形玻璃镜面高光
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 11, Math.PI * 1.12, Math.PI * 1.38);
+  ctx.strokeStyle = 'rgba(255, 250, 240, 0.32)';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // 右下微弱暖金回光
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 9, Math.PI * 0.14, Math.PI * 0.32);
+  ctx.strokeStyle = 'rgba(243, 198, 119, 0.24)';
+  ctx.lineWidth = 3.0;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 8. 42.37° 精确角度几何标注（在出射点 P3 绘出水平虚线与金色角度弧）
+function drawAngleAnnotation(hero) {
+  ctx.save();
+  const ox = hero.p3x;
+  const oy = hero.p3y;
+
+  // 水平参考虚线（向左）
+  ctx.beginPath();
+  ctx.setLineDash([5, 6]);
+  ctx.moveTo(ox, oy);
+  ctx.lineTo(ox - 280, oy);
+  ctx.strokeStyle = 'rgba(243, 198, 119, 0.48)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 42.37° 扇形填充与金色弧线（从 PI 逆时针到 PI - D）
+  const arcR = 132;
+  ctx.beginPath();
+  ctx.moveTo(ox, oy);
+  ctx.arc(ox, oy, arcR, Math.PI - hero.D, Math.PI, false);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(243, 198, 119, 0.08)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(ox, oy, arcR, Math.PI - hero.D, Math.PI, false);
+  ctx.strokeStyle = 'rgba(243, 198, 119, 0.88)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // 角度标注文字
+  const midAngle = Math.PI - hero.D * 0.52;
+  const lx = ox + Math.cos(midAngle) * (arcR + 26);
+  const ly = oy + Math.sin(midAngle) * (arcR + 26);
+
+  ctx.font = '500 32px "JetBrainsMono NF", "JetBrains Mono", Georgia, serif';
+  ctx.fillStyle = '#F3C677';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+  ctx.shadowBlur = 14;
+  ctx.fillText('42.37°', lx - 6, ly - 6);
+
+  ctx.font = '300 16px "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = 'rgba(243, 198, 119, 0.78)';
+  ctx.fillText('主虹焦散峰值角', lx - 6, ly + 22);
+
+  // 水滴上方轻注（彻底避开下方 42.37° 焦散与角度标注）
+  ctx.shadowBlur = 0;
+  ctx.font = '300 15px "JetBrainsMono NF", "JetBrains Mono", monospace';
+  ctx.fillStyle = 'rgba(243, 198, 119, 0.48)';
+  ctx.textAlign = 'center';
+  ctx.fillText('SPHERICAL DROPLET · H₂O', cx, cy - R - 28);
+  ctx.restore();
+}
+
+// 执行绘制
+drawAstronomicalGrid();
+drawBokehDust();
+drawDropletBase();
+const hero = drawOpticalCaustics();
+drawDropletGlassOverlay();
+drawAngleAnnotation(hero);
+</script>
+</body>
+</html>

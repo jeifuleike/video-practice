@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1.0" />
+<title>为什么彩虹总是 42° · 38.4s 完整版</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #050810;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: radial-gradient(ellipse 76% 74% at 54% 46%, #131F36 0%, #0A101D 52%, #050810 100%);
+  }
+  .camera-layer {
+    position: absolute;
+    inset: 0;
+    transform-origin: 58% 52%;
+    will-change: transform;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+  }
+  .ambient-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 50% 45% at 18% 18%, rgba(243, 198, 119, 0.068) 0%, rgba(243, 198, 119, 0) 70%);
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to top, rgba(4, 7, 14, 0.74) 0%, rgba(4, 7, 14, 0) 20%),
+      radial-gradient(ellipse 84% 82% at 52% 48%, rgba(0, 0, 0, 0) 52%, rgba(3, 5, 10, 0.58) 100%);
+  }
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.036;
+    mix-blend-mode: overlay;
+  }
+  .cinema-title-wrap {
+    position: absolute;
+    left: 112px;
+    top: 390px;
+    z-index: 15;
+    pointer-events: none;
+  }
+  .cinema-title {
+    font-family: "Songti SC", "SimSun", "STSong", "Noto Serif SC", Georgia, serif;
+    font-size: 72px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    color: #F7F2E8;
+    text-shadow: 0 12px 44px rgba(0, 0, 0, 0.7);
+  }
+  .cinema-title .deg {
+    color: #F3C677;
+    font-family: "JetBrainsMono NF", "JetBrains Mono", Georgia, serif;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+  .metrics {
+    position: absolute;
+    left: 96px;
+    bottom: 118px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .metric-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: "JetBrainsMono NF", "JetBrains Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 17px;
+    color: rgba(241, 245, 249, 0.84);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .metric-label {
+    color: rgba(203, 213, 225, 0.6);
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 16px;
+    width: 106px;
+  }
+  .metric-val {
+    color: #F8F5EE;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .metric-n {
+    color: rgba(243, 198, 119, 0.65);
+    font-size: 14px;
+    margin-left: 4px;
+  }
+  .hairline {
+    width: 240px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(243, 198, 119, 0.42) 0%, rgba(243, 198, 119, 0) 100%);
+    margin: 4px 0;
+  }
+  .caption-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 42px;
+    display: flex;
+    justify-content: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .caption-text {
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    color: #F6F2E9;
+    text-shadow:
+      0 2px 16px rgba(0, 0, 0, 0.92),
+      0 6px 32px rgba(0, 0, 0, 0.78);
+  }
+  .caption-text em {
+    font-style: normal;
+    color: #F3C677;
+    font-weight: 500;
+  }
+  .fade-curtain {
+    position: absolute;
+    inset: 0;
+    background: #050810;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="camera" class="camera-layer">
+    <canvas id="optics" width="1920" height="1080"></canvas>
+  </div>
+  <div class="ambient-sheen"></div>
+  <div class="vignette"></div>
+  <svg class="grain" width="1920" height="1080" aria-hidden="true">
+    <filter id="film-grain">
+      <feTurbulence id="grain-turb" type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch" seed="1" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="1920" height="1080" filter="url(#film-grain)" />
+  </svg>
+
+  <div id="cinema-title-wrap" class="cinema-title-wrap">
+    <h1 class="cinema-title">为什么彩虹总是 <span class="deg">42°</span></h1>
+  </div>
+
+  <div id="metrics" class="metrics">
+    <div id="m-line" class="hairline"></div>
+    <div id="m-0" class="metric-row">
+      <span class="dot" style="background:#FF5E57; box-shadow:0 0 10px #FF5E57;"></span>
+      <span class="metric-label">红光 656 nm</span>
+      <span class="metric-val">42.37°</span>
+      <span class="metric-n">n = 1.331</span>
+    </div>
+    <div id="m-1" class="metric-row">
+      <span class="dot" style="background:#FFD166; box-shadow:0 0 10px #FFD166;"></span>
+      <span class="metric-label">黄光 589 nm</span>
+      <span class="metric-val">42.08°</span>
+      <span class="metric-n">n = 1.333</span>
+    </div>
+    <div id="m-2" class="metric-row">
+      <span class="dot" style="background:#4CE0B3; box-shadow:0 0 10px #4CE0B3;"></span>
+      <span class="metric-label">绿光 532 nm</span>
+      <span class="metric-val">41.79°</span>
+      <span class="metric-n">n = 1.335</span>
+    </div>
+    <div id="m-3" class="metric-row">
+      <span class="dot" style="background:#9B72FF; box-shadow:0 0 10px #9B72FF;"></span>
+      <span class="metric-label">紫光 405 nm</span>
+      <span class="metric-val">40.51°</span>
+      <span class="metric-n">n = 1.344</span>
+    </div>
+  </div>
+
+  <div class="caption-wrap">
+    <div id="caption" class="caption-text"></div>
+  </div>
+  <div id="curtain" class="fade-curtain"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('optics');
+const ctx = canvas.getContext('2d');
+const W = 1920, H = 1080;
+const cx = 1155, cy = 425, R = 272;
+
+// 离屏画布：Act 1 光谱扇形 & Act 3 天穹彩虹弧
+const specCanvas = document.createElement('canvas');
+specCanvas.width = W;
+specCanvas.height = H;
+const sctx = specCanvas.getContext('2d');
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const prog = (t, t0, t1) => clamp01((t - t0) / Math.max(1e-6, t1 - t0));
+const easeOutCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+const easeInOutCubic = (x) => {
+  const t = clamp01(x);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+
+function traceRay(b, n) {
+  const ti = Math.asin(b);
+  const tr = Math.asin(b / n);
+  const p1x = cx - R * Math.cos(ti);
+  const p1y = cy - R * Math.sin(ti);
+  const dir1 = ti - tr;
+  const L = 2 * R * Math.cos(tr);
+  const p2x = p1x + L * Math.cos(dir1);
+  const p2y = p1y + L * Math.sin(dir1);
+  const dir2 = dir1 + Math.PI - 2 * tr;
+  const p3x = p2x + L * Math.cos(dir2);
+  const p3y = p2y + L * Math.sin(dir2);
+  const D = 4 * tr - 2 * ti;
+  const dir3 = Math.PI - D;
+  return { p1x, p1y, p2x, p2y, p3x, p3y, dir1, dir2, dir3, D, ti, tr };
+}
+
+// 确定性随机工具
+function makeRand(seedInit) {
+  let seed = seedInit;
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+}
+
+// 背景星尘微光
+const dust = (() => {
+  const rand = makeRand(9137);
+  return Array.from({ length: 56 }, () => ({
+    x: rand() * W,
+    y: rand() * H,
+    r: 1.2 + Math.pow(rand(), 2.5) * 16,
+    warm: rand() > 0.45,
+    baseA: 0.04 + rand() * 0.12,
+    phase: rand() * Math.PI * 2,
+    vx: (rand() - 0.5) * 4,
+    vy: -1.8 - rand() * 4.2,
+  }));
+})();
+
+const bokehDrops = [
+  { x: 1640, y: 205, r: 46, blur: 6, alpha: 0.34, vy: -2.2 },
+  { x: 1715, y: 690, r: 30, blur: 4, alpha: 0.28, vy: -1.6 },
+  { x: 745,  y: 165, r: 22, blur: 5, alpha: 0.22, vy: -1.3 },
+  { x: 1520, y: 845, r: 60, blur: 10, alpha: 0.22, vy: -2.6 },
+];
+
+// Act 2–3 天穹彩虹圆心（底部中心偏下，半径 640px 优雅横跨全屏）
+const skyCx = 960, skyCy = 925;
+const skyRRed = 695;   // 外红 42.37°
+const skyRVio = 602;   // 内紫 40.51°
+const skyRMid = (skyRRed + skyRVio) * 0.5;
+
+// 光谱颜色插值（u = 0 外红 -> u = 1 内紫）
+function spectrumRgb(u) {
+  const stops = [
+    [0.00, [255, 76, 72]],
+    [0.18, [255, 158, 64]],
+    [0.36, [255, 222, 92]],
+    [0.54, [66, 226, 160]],
+    [0.72, [58, 194, 250]],
+    [0.86, [98, 130, 255]],
+    [1.00, [166, 94, 255]],
+  ];
+  const t = clamp01(u);
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0] = stops[i];
+    const [t1, c1] = stops[i + 1];
+    if (t >= t0 && t <= t1) {
+      const f = (t - t0) / (t1 - t0);
+      return [
+        Math.round(c0[0] + (c1[0] - c0[0]) * f),
+        Math.round(c0[1] + (c1[1] - c0[1]) * f),
+        Math.round(c0[2] + (c1[2] - c0[2]) * f),
+      ];
+    }
+  }
+  return [166, 94, 255];
+}
+
+// Act 2–3 漫天悬浮水珠群（320 颗全屏均匀随机分布，绝不提前剧透弧形轮廓！）
+const rainField = (() => {
+  const rand = makeRand(42077);
+  const drops = [];
+  for (let i = 0; i < 320; i++) {
+    const x = 40 + rand() * (W - 80);
+    const y = 30 + rand() * (H - 130);
+    const r = 1.2 + Math.pow(rand(), 2.4) * 3.6;
+    const dist = Math.hypot(x - skyCx, y - skyCy);
+    const ang = Math.atan2(y - skyCy, x - skyCx);
+    const inArc = dist >= skyRVio - 8 && dist <= skyRRed + 8 && ang <= -0.12 && ang >= -Math.PI + 0.12;
+    const specU = clamp01((skyRRed - dist) / (skyRRed - skyRVio));
+    drops.push({
+      x, y, r,
+      vy: 4 + rand() * 10,
+      phase: rand() * Math.PI * 2,
+      inArc,
+      specU,
+      arcOrder: clamp01((ang + Math.PI - 0.12) / (Math.PI - 0.24)),
+      rgb: spectrumRgb(specU),
+      depth: 0.45 + rand() * 0.55,
+    });
+  }
+  return drops;
+})();
+
+const bands = [
+  { n: 1.3310, rgb: '255, 78, 72' },
+  { n: 1.3324, rgb: '255, 148, 62' },
+  { n: 1.3336, rgb: '255, 212, 88' },
+  { n: 1.3354, rgb: '72, 228, 162' },
+  { n: 1.3380, rgb: '64, 198, 250' },
+  { n: 1.3410, rgb: '92, 134, 255' },
+  { n: 1.3442, rgb: '158, 96, 255' },
+];
+
+// 全片 38.4s 诗意字幕（与 75 BPM 12 小节严丝合缝）
+const captions = [
+  { t0: 0.55,  t1: 3.10,  html: '一束阳光，落进悬在空中的水滴。' },
+  { t0: 3.40,  t1: 6.25,  html: '无论从哪一处折射，回头的角度，永远跨不过 <em>42.37°</em>。' },
+  { t0: 6.50,  t1: 9.45,  html: '千百束光在此刻拥挤、折返、彼此叠加。' },
+  { t0: 9.75,  t1: 15.10, html: '一滴水，便足以将白光折成七彩。' },
+  { t0: 16.20, t1: 21.80, html: '当一场雨悬在半空，亿万颗水滴都在同一瞬间折回阳光。' },
+  { t0: 22.80, t1: 27.60, html: '唯有落在视线 <em>42°</em> 锥面上的那群水滴，把色彩送进了你的眼睛。' },
+  { t0: 28.20, t1: 32.40, html: '高处的水滴寄来红光，低处的水滴寄来紫光。' },
+  { t0: 33.10, t1: 36.90, html: '彩虹从不在天边，它只在你与太阳的 <em>42°</em> 之间。' },
+];
+
+function strokePolylineProgress(pts, progress) {
+  if (progress <= 0) return null;
+  const segLens = [];
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    segLens.push(l);
+    total += l;
+  }
+  let remain = total * clamp01(progress);
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  let head = pts[0];
+  for (let i = 0; i < segLens.length; i++) {
+    if (remain >= segLens[i]) {
+      ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+      remain -= segLens[i];
+      head = pts[i + 1];
+    } else {
+      const f = segLens[i] > 0 ? remain / segLens[i] : 0;
+      const hx = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f;
+      const hy = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f;
+      ctx.lineTo(hx, hy);
+      head = [hx, hy];
+      break;
+    }
+  }
+  ctx.stroke();
+  return head;
+}
+
+function sampleOpticalPoint(pts, segN, optDist) {
+  if (optDist <= 0) return pts[0];
+  let acc = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const dx = pts[i + 1][0] - pts[i][0];
+    const dy = pts[i + 1][1] - pts[i][1];
+    const optLen = Math.hypot(dx, dy) * segN[i];
+    if (acc + optLen >= optDist && optLen > 0) {
+      const f = (optDist - acc) / optLen;
+      return [pts[i][0] + dx * f, pts[i][1] + dy * f];
+    }
+    acc += optLen;
+  }
+  return pts[pts.length - 1];
+}
+
+function drawTaperedLightStream(pts, segN, headOpt, tailLen, rgb, peakAlpha, maxWidth) {
+  const steps = 20;
+  const startOpt = headOpt - tailLen;
+  if (headOpt <= 0) return;
+
+  ctx.lineCap = 'round';
+  for (let k = 0; k < steps; k++) {
+    const u0 = k / steps;
+    const u1 = (k + 1) / steps;
+    const d0 = startOpt + tailLen * u0;
+    const d1 = startOpt + tailLen * u1;
+    if (d1 <= 0) continue;
+    const pA = sampleOpticalPoint(pts, segN, Math.max(0, d0));
+    const pB = sampleOpticalPoint(pts, segN, d1);
+    const fade = Math.pow((u0 + u1) * 0.5, 1.85);
+    const a = peakAlpha * fade;
+    if (a < 0.01) continue;
+
+    ctx.beginPath();
+    ctx.moveTo(pA[0], pA[1]);
+    ctx.lineTo(pB[0], pB[1]);
+    ctx.strokeStyle = `rgba(${rgb}, ${(a * 0.34).toFixed(4)})`;
+    ctx.lineWidth = (maxWidth * 3.1) * (0.35 + 0.65 * fade);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(pA[0], pA[1]);
+    ctx.lineTo(pB[0], pB[1]);
+    ctx.strokeStyle = `rgba(255, 250, 240, ${(a * 0.92).toFixed(4)})`;
+    ctx.lineWidth = 0.7 + (maxWidth - 0.7) * fade;
+    ctx.stroke();
+  }
+
+  const head = sampleOpticalPoint(pts, segN, headOpt);
+  const gr = 10;
+  const hg = ctx.createRadialGradient(head[0], head[1], 0, head[0], head[1], gr);
+  hg.addColorStop(0, `rgba(255, 253, 246, ${(Math.min(1, peakAlpha * 1.08)).toFixed(3)})`);
+  hg.addColorStop(0.4, `rgba(${rgb}, ${(peakAlpha * 0.45).toFixed(3)})`);
+  hg.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.arc(head[0], head[1], gr, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawAstronomicalGrid(t, gridAlpha) {
+  if (gridAlpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = gridAlpha;
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.008);
+  [R * 1.36, R * 1.84, R * 2.45].forEach((r, idx) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.strokeStyle = idx === 0 ? 'rgba(243, 198, 119, 0.095)' : 'rgba(243, 198, 119, 0.036)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash(idx === 1 ? [3, 9] : []);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  for (let deg = 0; deg < 360; deg += 30) {
+    const rad = (deg * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(rad) * (R * 1.18), Math.sin(rad) * (R * 1.18));
+    ctx.lineTo(Math.cos(rad) * (R * 2.55), Math.sin(rad) * (R * 2.55));
+    ctx.strokeStyle = deg % 90 === 0 ? 'rgba(243, 198, 119, 0.065)' : 'rgba(243, 198, 119, 0.025)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDust(t, alphaMul) {
+  if (alphaMul <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  dust.forEach((p) => {
+    const x = (p.x + p.vx * t + W) % W;
+    const y = (p.y + p.vy * t + H) % H;
+    const breathe = 0.65 + 0.35 * Math.sin(t * 1.3 + p.phase);
+    const a = p.baseA * breathe * alphaMul;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, p.r);
+    g.addColorStop(0, p.warm ? `rgba(248, 214, 145, ${a})` : `rgba(170, 212, 255, ${a})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawMicroBokeh(t, alphaMul) {
+  if (alphaMul <= 0) return;
+  bokehDrops.forEach((d) => {
+    const dy = d.y + d.vy * t;
+    ctx.save();
+    ctx.globalAlpha = alphaMul;
+    ctx.filter = `blur(${d.blur}px)`;
+    const g = ctx.createRadialGradient(d.x - d.r * 0.3, dy - d.r * 0.3, d.r * 0.08, d.x, dy, d.r);
+    g.addColorStop(0, `rgba(220, 238, 255, ${d.alpha * 0.9})`);
+    g.addColorStop(0.55, `rgba(60, 96, 158, ${d.alpha * 0.45})`);
+    g.addColorStop(0.88, `rgba(243, 198, 119, ${d.alpha * 0.65})`);
+    g.addColorStop(1, 'rgba(243, 198, 119, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(d.x, dy, d.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawDropletBack(alphaMul) {
+  ctx.save();
+  ctx.globalAlpha = alphaMul;
+  const aura = ctx.createRadialGradient(cx, cy, R * 0.86, cx, cy, R * 1.38);
+  aura.addColorStop(0, 'rgba(110, 170, 255, 0.16)');
+  aura.addColorStop(0.45, 'rgba(243, 198, 119, 0.055)');
+  aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 1.38, 0, Math.PI * 2);
+  ctx.fill();
+
+  const body = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.36, R * 0.06, cx + R * 0.12, cy + R * 0.15, R * 1.06);
+  body.addColorStop(0, 'rgba(195, 226, 255, 0.22)');
+  body.addColorStop(0.32, 'rgba(44, 78, 134, 0.24)');
+  body.addColorStop(0.68, 'rgba(10, 20, 42, 0.52)');
+  body.addColorStop(0.92, 'rgba(72, 120, 188, 0.28)');
+  body.addColorStop(1, 'rgba(243, 210, 148, 0.38)');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawDropletFront(alphaMul) {
+  ctx.save();
+  ctx.globalAlpha = alphaMul;
+  const fresnel = ctx.createRadialGradient(cx, cy, R * 0.78, cx, cy, R);
+  fresnel.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  fresnel.addColorStop(0.75, 'rgba(140, 195, 255, 0.08)');
+  fresnel.addColorStop(0.96, 'rgba(248, 224, 178, 0.34)');
+  fresnel.addColorStop(1, 'rgba(255, 250, 240, 0.55)');
+  ctx.fillStyle = fresnel;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.filter = 'blur(4px)';
+  ctx.beginPath();
+  ctx.ellipse(cx - R * 0.44, cy - R * 0.44, R * 0.24, R * 0.11, -Math.PI * 0.25, 0, Math.PI * 2);
+  const spec = ctx.createRadialGradient(cx - R * 0.46, cy - R * 0.46, 2, cx - R * 0.44, cy - R * 0.44, R * 0.24);
+  spec.addColorStop(0, 'rgba(255, 253, 246, 0.46)');
+  spec.addColorStop(0.55, 'rgba(210, 232, 255, 0.14)');
+  spec.addColorStop(1, 'rgba(210, 232, 255, 0)');
+  ctx.fillStyle = spec;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.filter = 'blur(6px)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 10, Math.PI * 0.12, Math.PI * 0.34);
+  ctx.strokeStyle = 'rgba(243, 198, 119, 0.28)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  const rim = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  rim.addColorStop(0, 'rgba(255, 246, 224, 0.62)');
+  rim.addColorStop(0.45, 'rgba(150, 200, 255, 0.22)');
+  rim.addColorStop(1, 'rgba(243, 198, 119, 0.48)');
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPhotonCrowdAndSilkyRays(hero, t, actAlpha) {
+  const burstBase = prog(t, 6.25, 9.55);
+  if (burstBase <= 0 || actAlpha <= 0) return;
+
+  const pulseFade = (1 - 0.62 * easeOutCubic(prog(t, 9.65, 11.4))) * actAlpha;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  const bList = [0.30, 0.40, 0.50, 0.59, 0.67, 0.74, 0.80, 0.85, 0.89, 0.925, 0.955];
+  const startX = 120;
+  const nWater = 1.333;
+  const segN = [1.0, nWater, nWater, 1.0];
+
+  for (let i = 0; i < bList.length; i++) {
+    const b = bList[i];
+    const h1 = ((Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1 + 1) % 1;
+    const h2 = ((Math.sin(i * 269.5 + 183.3) * 43758.5453) % 1 + 1) % 1;
+    const ray = traceRay(b, nWater);
+    const nearPeak = Math.exp(-Math.pow((b - 0.861) / 0.16, 2));
+
+    const outLen = 980;
+    const ex = ray.p3x + outLen * Math.cos(ray.dir3);
+    const ey = ray.p3y + outLen * Math.sin(ray.dir3);
+    const fullPts = [[startX, ray.p1y], [ray.p1x, ray.p1y], [ray.p2x, ray.p2y], [ray.p3x, ray.p3y], [ex, ey]];
+
+    const rayFade = easeOutCubic(clamp01((burstBase - h1 * 0.28) / 0.52)) * actAlpha;
+    if (rayFade > 0) {
+      const gIn = ctx.createLinearGradient(startX, ray.p1y, ray.p1x, ray.p1y);
+      gIn.addColorStop(0, 'rgba(255, 246, 230, 0)');
+      gIn.addColorStop(0.45, `rgba(255, 246, 230, ${(0.09 + nearPeak * 0.14) * rayFade})`);
+      gIn.addColorStop(1, `rgba(255, 250, 238, ${(0.18 + nearPeak * 0.24) * rayFade})`);
+      ctx.strokeStyle = gIn;
+      ctx.lineWidth = 1.15 + nearPeak * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(startX, ray.p1y);
+      ctx.lineTo(ray.p1x, ray.p1y);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(246, 226, 192, ${(0.08 + nearPeak * 0.14) * rayFade})`;
+      ctx.lineWidth = 1.15 + nearPeak * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(ray.p1x, ray.p1y);
+      ctx.lineTo(ray.p2x, ray.p2y);
+      ctx.lineTo(ray.p3x, ray.p3y);
+      ctx.stroke();
+    }
+
+    if (pulseFade > 0.03) {
+      const speed = 820 + h2 * 140;
+      const tailLen = 430 + h1 * 130;
+      for (let w = 0; w < 2; w++) {
+        const launchT = 6.20 + h1 * 1.15 + w * 1.55;
+        const dt = t - launchT;
+        if (dt <= 0) continue;
+        const headOpt = dt * speed;
+        if (headOpt - tailLen > 2850) continue;
+
+        const envIn = clamp01(headOpt / 240);
+        const envOut = 1 - clamp01((headOpt - 2200) / 560);
+        const peakAlpha = (0.58 + nearPeak * 0.36) * envIn * envOut * pulseFade;
+        if (peakAlpha <= 0.015) continue;
+
+        const rgb = nearPeak > 0.42 ? '255, 218, 148' : '188, 222, 255';
+        drawTaperedLightStream(fullPts, segN, headOpt, tailLen, rgb, peakAlpha, 2.0 + nearPeak * 0.9);
+      }
+    }
+  }
+
+  const charge = easeInOutCubic(prog(t, 7.1, 9.55));
+  const release = 1 - 0.48 * easeOutCubic(prog(t, 9.6, 11.4));
+  const cInt = charge * release * actAlpha;
+  if (cInt > 0.01) {
+    const cr = 36 + charge * 74;
+    const cg = ctx.createRadialGradient(hero.p3x, hero.p3y, 0, hero.p3x, hero.p3y, cr);
+    cg.addColorStop(0, `rgba(255, 244, 218, ${0.65 * cInt})`);
+    cg.addColorStop(0.32, `rgba(255, 192, 118, ${0.35 * cInt})`);
+    cg.addColorStop(0.66, `rgba(120, 180, 255, ${0.14 * cInt})`);
+    cg.addColorStop(1, 'rgba(120, 180, 255, 0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(hero.p3x, hero.p3y, cr, 0, Math.PI * 2);
+    ctx.fill();
+
+    const br = 42 + charge * 56;
+    const bg = ctx.createRadialGradient(hero.p2x, hero.p2y, 0, hero.p2x, hero.p2y, br);
+    bg.addColorStop(0, `rgba(255, 236, 196, ${0.42 * cInt})`);
+    bg.addColorStop(0.45, `rgba(243, 198, 119, ${0.16 * cInt})`);
+    bg.addColorStop(1, 'rgba(243, 198, 119, 0)');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(hero.p2x, hero.p2y, br, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawRainbowBloom(hero, t, actAlpha) {
+  const bloomP = easeOutCubic(prog(t, 9.55, 11.35));
+  if (bloomP <= 0 || actAlpha <= 0) return;
+
+  const shimmer = (0.94 + 0.06 * Math.sin((t - 9.6) * 2.2)) * actAlpha;
+  const len = 1360 * bloomP;
+  const dirRed = hero.dir3;
+  const fanRad = (10.8 * Math.PI) / 180;
+  const dirViolet = dirRed - fanRad;
+  const dirMid = dirRed - fanRad * 0.5;
+
+  const sampleDist = 480;
+  const pRedX = hero.p3x + sampleDist * Math.cos(dirRed);
+  const pRedY = hero.p3y + sampleDist * Math.sin(dirRed);
+  const pVioX = hero.p3x + sampleDist * Math.cos(dirViolet);
+  const pVioY = hero.p3y + sampleDist * Math.sin(dirViolet);
+
+  sctx.clearRect(0, 0, W, H);
+  const specGrad = sctx.createLinearGradient(pRedX, pRedY, pVioX, pVioY);
+  specGrad.addColorStop(0.00, 'rgba(255, 72, 68, 0)');
+  specGrad.addColorStop(0.08, `rgba(255, 82, 72, ${0.86 * shimmer})`);
+  specGrad.addColorStop(0.24, `rgba(255, 162, 64, ${0.78 * shimmer})`);
+  specGrad.addColorStop(0.40, `rgba(255, 220, 92, ${0.74 * shimmer})`);
+  specGrad.addColorStop(0.56, `rgba(64, 224, 158, ${0.70 * shimmer})`);
+  specGrad.addColorStop(0.72, `rgba(56, 194, 250, ${0.70 * shimmer})`);
+  specGrad.addColorStop(0.86, `rgba(98, 128, 255, ${0.68 * shimmer})`);
+  specGrad.addColorStop(0.96, `rgba(164, 92, 255, ${0.62 * shimmer})`);
+  specGrad.addColorStop(1.00, 'rgba(164, 92, 255, 0)');
+
+  const eRedX = hero.p3x + len * Math.cos(dirRed + 0.012);
+  const eRedY = hero.p3y + len * Math.sin(dirRed + 0.012);
+  const eVioX = hero.p3x + len * Math.cos(dirViolet - 0.018);
+  const eVioY = hero.p3y + len * Math.sin(dirViolet - 0.018);
+
+  sctx.save();
+  sctx.filter = 'blur(8px)';
+  sctx.fillStyle = specGrad;
+  sctx.beginPath();
+  sctx.moveTo(hero.p3x, hero.p3y);
+  sctx.lineTo(eRedX, eRedY);
+  sctx.lineTo(eVioX, eVioY);
+  sctx.closePath();
+  sctx.fill();
+  sctx.restore();
+
+  sctx.save();
+  sctx.globalCompositeOperation = 'destination-in';
+  const fadeEx = hero.p3x + Math.max(40, len * 0.94) * Math.cos(dirMid);
+  const fadeEy = hero.p3y + Math.max(40, len * 0.94) * Math.sin(dirMid);
+  const fadeGrad = sctx.createLinearGradient(hero.p3x, hero.p3y, fadeEx, fadeEy);
+  fadeGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.96)');
+  fadeGrad.addColorStop(0.36, 'rgba(255, 255, 255, 0.78)');
+  fadeGrad.addColorStop(0.76, 'rgba(255, 255, 255, 0.36)');
+  fadeGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+  sctx.fillStyle = fadeGrad;
+  sctx.fillRect(0, 0, W, H);
+  sctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.drawImage(specCanvas, 0, 0);
+
+  bands.forEach((bInfo, idx) => {
+    const f = idx / (bands.length - 1);
+    const dir = dirRed - f * fanRad * 0.92;
+    const bPeak = Math.sqrt((4 - bInfo.n * bInfo.n) / 3);
+    const r = traceRay(bPeak, bInfo.n);
+    const ex = hero.p3x + (len * 0.96) * Math.cos(dir);
+    const ey = hero.p3y + (len * 0.96) * Math.sin(dir);
+
+    ctx.beginPath();
+    ctx.moveTo(r.p1x, r.p1y);
+    ctx.lineTo(r.p2x, r.p2y);
+    ctx.lineTo(hero.p3x, hero.p3y);
+    ctx.strokeStyle = `rgba(${bInfo.rgb}, ${0.14 * bloomP * actAlpha})`;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    const gLine = ctx.createLinearGradient(hero.p3x, hero.p3y, ex, ey);
+    gLine.addColorStop(0, `rgba(${bInfo.rgb}, ${(idx === 0 ? 0.86 : 0.46) * bloomP * actAlpha})`);
+    gLine.addColorStop(0.45, `rgba(${bInfo.rgb}, ${(idx === 0 ? 0.56 : 0.28) * bloomP * actAlpha})`);
+    gLine.addColorStop(1, `rgba(${bInfo.rgb}, 0)`);
+    ctx.beginPath();
+    ctx.moveTo(hero.p3x, hero.p3y);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = gLine;
+    ctx.lineWidth = idx === 0 ? 1.8 : 1.1;
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawHeroRayAndNodes(ray, drawProg, actAlpha) {
+  if (drawProg <= 0 || actAlpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = actAlpha;
+  ctx.globalCompositeOperation = 'screen';
+
+  const startX = 480;
+  const ex = ray.p3x + 860 * Math.cos(ray.dir3);
+  const ey = ray.p3y + 860 * Math.sin(ray.dir3);
+
+  const inP = clamp01(drawProg / 0.34);
+  const inG = ctx.createLinearGradient(startX, ray.p1y, ray.p1x, ray.p1y);
+  inG.addColorStop(0, 'rgba(255, 246, 224, 0)');
+  inG.addColorStop(0.35, 'rgba(255, 246, 224, 0.55)');
+  inG.addColorStop(1, 'rgba(255, 250, 238, 0.96)');
+  ctx.strokeStyle = inG;
+  ctx.lineWidth = 2.0;
+  strokePolylineProgress([[startX, ray.p1y], [ray.p1x, ray.p1y]], inP);
+
+  if (drawProg > 0.32) {
+    const midP = clamp01((drawProg - 0.32) / 0.36);
+    ctx.strokeStyle = 'rgba(255, 214, 152, 0.72)';
+    ctx.lineWidth = 1.75;
+    strokePolylineProgress([[ray.p1x, ray.p1y], [ray.p2x, ray.p2y], [ray.p3x, ray.p3y]], midP);
+  }
+
+  if (drawProg > 0.66) {
+    const outP = clamp01((drawProg - 0.66) / 0.34);
+    const outG = ctx.createLinearGradient(ray.p3x, ray.p3y, ex, ey);
+    outG.addColorStop(0, 'rgba(255, 192, 138, 0.88)');
+    outG.addColorStop(0.5, 'rgba(255, 132, 110, 0.45)');
+    outG.addColorStop(1, 'rgba(255, 110, 96, 0)');
+    ctx.strokeStyle = outG;
+    ctx.lineWidth = 2.0;
+    strokePolylineProgress([[ray.p3x, ray.p3y], [ex, ey]], outP);
+  }
+
+  if (drawProg > 0.5) {
+    const poolA = clamp01((drawProg - 0.5) / 0.2);
+    const backPool = ctx.createRadialGradient(ray.p2x, ray.p2y, 0, ray.p2x, ray.p2y, 68);
+    backPool.addColorStop(0, `rgba(255, 232, 180, ${0.52 * poolA})`);
+    backPool.addColorStop(0.35, `rgba(243, 198, 119, ${0.18 * poolA})`);
+    backPool.addColorStop(1, 'rgba(243, 198, 119, 0)');
+    ctx.fillStyle = backPool;
+    ctx.beginPath();
+    ctx.arc(ray.p2x, ray.p2y, 68, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const nodes = [
+    { x: ray.p1x, y: ray.p1y, col: 'rgba(255, 248, 232, 0.95)', r: 18, show: drawProg >= 0.33 },
+    { x: ray.p2x, y: ray.p2y, col: 'rgba(243, 198, 119, 0.92)', r: 22, show: drawProg >= 0.50 },
+    { x: ray.p3x, y: ray.p3y, col: 'rgba(255, 130, 110, 0.92)', r: 20, show: drawProg >= 0.67 },
+  ];
+  nodes.forEach((nd) => {
+    if (!nd.show) return;
+    const dg = ctx.createRadialGradient(nd.x, nd.y, 0, nd.x, nd.y, nd.r);
+    dg.addColorStop(0, nd.col);
+    dg.addColorStop(0.38, 'rgba(243, 198, 119, 0.28)');
+    dg.addColorStop(1, 'rgba(243, 198, 119, 0)');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.arc(nd.x, nd.y, nd.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFFDF8';
+    ctx.beginPath();
+    ctx.arc(nd.x, nd.y, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawAngleAnnotation(ray, arcAlpha, lockedPeak) {
+  if (arcAlpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = arcAlpha;
+  const ox = ray.p3x;
+  const oy = ray.p3y;
+
+  ctx.beginPath();
+  ctx.setLineDash([4, 6]);
+  ctx.moveTo(ox, oy);
+  ctx.lineTo(ox - 270, oy);
+  ctx.strokeStyle = 'rgba(243, 198, 119, 0.5)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const arcR = 136;
+  ctx.beginPath();
+  ctx.moveTo(ox, oy);
+  ctx.arc(ox, oy, arcR, Math.PI - ray.D, Math.PI, false);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(243, 198, 119, 0.08)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(ox, oy, arcR, Math.PI - ray.D, Math.PI, false);
+  ctx.strokeStyle = 'rgba(243, 198, 119, 0.9)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  const degVal = ((ray.D * 180) / Math.PI).toFixed(2);
+  const midAngle = Math.PI - ray.D * 0.5;
+  const lx = ox + Math.cos(midAngle) * (arcR + 28);
+  const ly = oy + Math.sin(midAngle) * (arcR + 28);
+
+  ctx.font = '500 34px "JetBrainsMono NF", "JetBrains Mono", Georgia, serif';
+  ctx.fillStyle = '#F3C677';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+  ctx.shadowBlur = 16;
+  ctx.fillText(`${degVal}°`, lx - 6, ly - 8);
+
+  ctx.font = '300 16px "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = 'rgba(243, 198, 119, 0.8)';
+  ctx.fillText(lockedPeak ? '主虹焦散峰值角' : '实时折射出射角', lx - 6, ly + 22);
+  ctx.restore();
+}
+
+// =========================================================================
+// ACT 2 & ACT 3 (15.2s–38.4s)：漫天微光雨幕 -> 42° 锥面扫描 -> 天穹丝绒彩虹弧！
+// =========================================================================
+function drawMacroSkyScene(t) {
+  const skyIn = easeInOutCubic(prog(t, 15.6, 18.8));
+  if (skyIn <= 0) return;
+
+  // 1) 极淡天文馆天穹弧度网格（优雅承接 Act 1 星盘美学）
+  const gridFade = skyIn * (1 - 0.55 * easeOutCubic(prog(t, 31.8, 34.5)));
+  ctx.save();
+  ctx.globalAlpha = gridFade;
+  [skyRVio - 120, skyRVio, skyRRed, skyRRed + 135].forEach((rad, idx) => {
+    ctx.beginPath();
+    ctx.arc(skyCx, skyCy, rad, -Math.PI + 0.08, -0.08);
+    ctx.strokeStyle = (idx === 1 || idx === 2)
+      ? 'rgba(243, 198, 119, 0.085)'
+      : 'rgba(243, 198, 119, 0.032)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash(idx === 1 || idx === 2 ? [4, 10] : []);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // 2) 42° 天穹丝绒彩虹光弧（25.4s Bar 9 重拍起从左向右优雅扫出全弧！）
+  const arcSweep = easeInOutCubic(prog(t, 25.2, 28.8));
+  const arcBreathe = 0.92 + 0.08 * Math.sin(t * 1.6);
+  if (arcSweep > 0) {
+    sctx.clearRect(0, 0, W, H);
+    const startAng = -Math.PI + 0.11;
+    const endAng = startAng + (Math.PI - 0.22) * arcSweep;
+
+    // 径向七彩光谱渐变（外红 42.37° -> 内紫 40.51°，完全忠于真实物理且绝不爆白）
+    const radGrad = sctx.createRadialGradient(skyCx, skyCy, skyRVio - 26, skyCx, skyCy, skyRRed + 30);
+    radGrad.addColorStop(0.00, 'rgba(164, 92, 255, 0)');
+    radGrad.addColorStop(0.14, `rgba(164, 92, 255, ${0.42 * arcBreathe})`); // 紫 40.51°
+    radGrad.addColorStop(0.28, `rgba(96, 130, 255, ${0.48 * arcBreathe})`);  // 蓝
+    radGrad.addColorStop(0.42, `rgba(56, 196, 250, ${0.50 * arcBreathe})`);  // 青
+    radGrad.addColorStop(0.56, `rgba(68, 226, 160, ${0.52 * arcBreathe})`);  // 绿 41.79°
+    radGrad.addColorStop(0.70, `rgba(255, 220, 92, ${0.56 * arcBreathe})`);  // 黄 42.08°
+    radGrad.addColorStop(0.83, `rgba(255, 156, 62, ${0.60 * arcBreathe})`);  // 橙
+    radGrad.addColorStop(0.92, `rgba(255, 78, 72, ${0.68 * arcBreathe})`);   // 红 42.37°
+    radGrad.addColorStop(1.00, 'rgba(255, 78, 72, 0)');
+
+    sctx.save();
+    sctx.filter = 'blur(14px)';
+    sctx.beginPath();
+    sctx.arc(skyCx, skyCy, skyRRed + 24, startAng, endAng, false);
+    sctx.arc(skyCx, skyCy, skyRVio - 20, endAng, startAng, true);
+    sctx.closePath();
+    sctx.fillStyle = radGrad;
+    sctx.fill();
+    sctx.restore();
+
+    // 底部渐隐柔化遮罩（让彩虹两端自然消融在夜空地平线）
+    sctx.save();
+    sctx.globalCompositeOperation = 'destination-in';
+    const maskG = sctx.createLinearGradient(0, skyCy - 60, 0, skyCy - 260);
+    maskG.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    maskG.addColorStop(0.45, 'rgba(255, 255, 255, 0.82)');
+    maskG.addColorStop(1, 'rgba(255, 255, 255, 1)');
+    sctx.fillStyle = maskG;
+    sctx.fillRect(0, 0, W, H);
+    sctx.restore();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(specCanvas, 0, 0);
+    ctx.restore();
+  }
+
+  // 3) 260 颗暗夜悬浮微光水珠（22.4s 起落在 42° 弧带上的水珠依次如宝石般点亮对应光谱色！）
+  const igniteSweep = prog(t, 22.6, 28.0);
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  rainField.forEach((d) => {
+    // 极缓慢的微距失重漂浮感
+    const dy = (d.y + (t - 15.6) * d.vy * 0.45);
+    const y = dy > H - 90 ? 60 + ((dy - 60) % (H - 160)) : dy;
+    const x = d.x + Math.sin(t * 0.7 + d.phase) * 3.5;
+
+    // 是否被 42° 虹彩弧点亮
+    let lit = 0;
+    if (d.inArc && igniteSweep > 0) {
+      lit = easeOutCubic(clamp01((igniteSweep - d.arcOrder * 0.72) / 0.28));
+    }
+
+    const baseAlpha = skyIn * d.depth * (0.34 + 0.12 * Math.sin(t * 1.4 + d.phase));
+    const r = d.r * (1 + lit * 0.22);
+
+    // 细腻星钻微光（克制光晕半径，绝不成大波点糖果球）
+    const glowR = r * (lit > 0.05 ? 2.8 : 1.9);
+    const gg = ctx.createRadialGradient(x, y, 0, x, y, glowR);
+    if (lit > 0.05) {
+      const [rr, ggc, bb] = d.rgb;
+      gg.addColorStop(0, `rgba(255, 253, 248, ${(0.82 * lit * skyIn).toFixed(3)})`);
+      gg.addColorStop(0.32, `rgba(${rr}, ${ggc}, ${bb}, ${(0.55 * lit * skyIn).toFixed(3)})`);
+      gg.addColorStop(1, `rgba(${rr}, ${ggc}, ${bb}, 0)`);
+    } else {
+      gg.addColorStop(0, `rgba(195, 224, 255, ${(baseAlpha * 0.85).toFixed(3)})`);
+      gg.addColorStop(0.45, `rgba(92, 140, 215, ${(baseAlpha * 0.32).toFixed(3)})`);
+      gg.addColorStop(1, 'rgba(92, 140, 215, 0)');
+    }
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.arc(x, y, glowR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 晶莹微尘核心
+    ctx.fillStyle = lit > 0.2
+      ? `rgba(255, 253, 248, ${(0.72 * lit + 0.18) * skyIn})`
+      : `rgba(218, 236, 255, ${baseAlpha * 0.72})`;
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(0.9, r * 0.36), 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+
+  // 4) 42° 观测锥面几何金线与标注（22.4s 浮现，31.8s 柔和退场把纯美夜空彩虹留到最后）
+  const coneIn = easeOutCubic(prog(t, 22.3, 24.2));
+  const coneOut = easeInOutCubic(prog(t, 31.6, 33.4));
+  const coneA = coneIn * (1 - coneOut);
+  if (coneA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = coneA;
+
+    // 底部极简视角原点微光
+    const og = ctx.createRadialGradient(skyCx, skyCy - 18, 0, skyCx, skyCy - 18, 28);
+    og.addColorStop(0, 'rgba(243, 198, 119, 0.85)');
+    og.addColorStop(1, 'rgba(243, 198, 119, 0)');
+    ctx.fillStyle = og;
+    ctx.beginPath();
+    ctx.arc(skyCx, skyCy - 18, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 左右对称两条金色 42° 锥面射线（指向红光外缘）
+    const leftAng = -Math.PI * 0.73;
+    const rightAng = -Math.PI * 0.27;
+    [leftAng, rightAng].forEach((ang) => {
+      const ex = skyCx + Math.cos(ang) * skyRRed;
+      const ey = skyCy + Math.sin(ang) * skyRRed;
+      ctx.beginPath();
+      ctx.setLineDash([5, 8]);
+      ctx.moveTo(skyCx, skyCy - 18);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = 'rgba(243, 198, 119, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // 顶部极简双色读数（外红 42.37° / 内紫 40.51°）
+    const topRedY = skyCy - skyRRed - 22;
+    const topVioY = skyCy - skyRVio + 34;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 14;
+
+    ctx.font = '500 22px "JetBrainsMono NF", "JetBrains Mono", monospace';
+    ctx.fillStyle = '#FF7670';
+    ctx.fillText('42.37° · 外缘红光', skyCx, topRedY);
+
+    ctx.fillStyle = '#B494FF';
+    ctx.fillText('40.51° · 内缘紫光', skyCx, topVioY);
+    ctx.restore();
+  }
+}
+
+// =========================================================================
+// 主渲染函数（38.4s = 1152 frames @ 30fps）
+// =========================================================================
+window.renderFrame = function (frame, totalFrames = 1152, fps = 30) {
+  const t = frame / fps;
+  ctx.clearRect(0, 0, W, H);
+
+  // 1. 全片连贯虚拟摄像机运动
+  let camScale = 1.0;
+  if (t < 6.4) {
+    camScale = 1.0 + 0.03 * easeInOutCubic(prog(t, 0.0, 6.4));
+  } else if (t < 9.55) {
+    camScale = 1.03 + 0.08 * easeInOutCubic(prog(t, 6.4, 9.55));
+  } else if (t < 15.2) {
+    camScale = 1.11 - 0.075 * easeOutCubic(prog(t, 9.55, 13.8));
+  } else if (t < 18.8) {
+    // 15.2-18.8s 镜头丝滑拉远过渡到漫天雨幕
+    camScale = 1.035 - 0.035 * easeInOutCubic(prog(t, 15.2, 18.8));
+  } else {
+    // 18.8-38.4s 宏观星夜天穹缓慢呼吸微推（1.00 -> 1.045）
+    camScale = 1.0 + 0.045 * easeInOutCubic(prog(t, 18.8, 38.4));
+  }
+  document.getElementById('camera').style.transform = `scale(${camScale.toFixed(5)})`;
+
+  // 2. 8fps 动态胶片颗粒
+  const grainSeed = (Math.floor(frame / 4) % 97) + 1;
+  document.getElementById('grain-turb').setAttribute('seed', String(grainSeed));
+
+  // 3. 场景交叉融合系数（15.2s–18.4s：单颗水滴优雅缩小融入漫天雨幕，绝不灰屏硬切）
+  const zoomOutP = easeInOutCubic(prog(t, 15.2, 18.2));
+  const act1Alpha = 1 - zoomOutP;
+
+  // 全局微尘星光常驻
+  drawDust(t, easeOutCubic(prog(t, 0.0, 1.2)));
+
+  // ---- ACT 1（微观单颗水滴，15.2s 起平滑缩小退入漫天雨幕）----
+  if (act1Alpha > 0.005) {
+    ctx.save();
+    if (zoomOutP > 0) {
+      // 将单颗水滴沿屏幕中心微微缩小上移，自然融入天穹雨幕中的一颗微光水珠
+      const s = 1 - zoomOutP * 0.78;
+      const tx = (960 - cx) * zoomOutP * 0.45;
+      const ty = (280 - cy) * zoomOutP * 0.45;
+      ctx.translate(cx + tx, cy + ty);
+      ctx.scale(s, s);
+      ctx.translate(-cx, -cy);
+    }
+
+    let bCurrent = 0.42;
+    if (t >= 3.2 && t < 5.1) {
+      bCurrent = 0.42 + (0.955 - 0.42) * easeInOutCubic(prog(t, 3.2, 5.1));
+    } else if (t >= 5.1 && t < 6.2) {
+      bCurrent = 0.955 + (0.8619 - 0.955) * easeInOutCubic(prog(t, 5.1, 6.2));
+    } else if (t >= 6.2) {
+      bCurrent = 0.8619;
+    }
+    const activeRay = traceRay(bCurrent, 1.331);
+    const heroPeakRay = traceRay(0.8619, 1.331);
+
+    const stageIn = easeOutCubic(prog(t, 0.0, 1.2));
+    drawAstronomicalGrid(t, easeOutCubic(prog(t, 0.2, 1.8)) * act1Alpha);
+    drawMicroBokeh(t, stageIn * act1Alpha);
+    drawDropletBack(stageIn * act1Alpha);
+    drawPhotonCrowdAndSilkyRays(heroPeakRay, t, act1Alpha);
+    drawRainbowBloom(heroPeakRay, t, act1Alpha);
+    const rayDrawP = easeInOutCubic(prog(t, 0.65, 2.55));
+    drawHeroRayAndNodes(activeRay, rayDrawP, act1Alpha);
+    drawDropletFront(stageIn * act1Alpha);
+
+    const arcAlpha = easeOutCubic(prog(t, 2.35, 3.05)) * (1 - easeOutCubic(prog(t, 14.8, 16.0)));
+    drawAngleAnnotation(activeRay, arcAlpha, t >= 5.95);
+    ctx.restore();
+  }
+
+  // ---- ACT 2 & 3（漫天微光雨幕 -> 42° 锥面 -> 天穹丝绒彩虹弧）----
+  drawMacroSkyScene(t);
+
+  // 4. 电影片头主标（0.25s–2.95s 出现并柔焦消散）
+  const titleIn = easeOutCubic(prog(t, 0.25, 1.15));
+  const titleOut = easeInOutCubic(prog(t, 2.15, 2.95));
+  const titleAlpha = titleIn * (1 - titleOut);
+  const titleWrap = document.getElementById('cinema-title-wrap');
+  titleWrap.style.opacity = titleAlpha.toFixed(3);
+  titleWrap.style.transform = `translateY(${((1 - titleIn) * 16 - titleOut * 22).toFixed(2)}px)`;
+  titleWrap.style.filter = titleOut > 0.01 ? `blur(${(titleOut * 6).toFixed(2)}px)` : 'none';
+
+  // 5. 左下光谱读数（10.1s 浮现，14.8s–15.8s 随镜头拉远柔和退场）
+  const mFadeOut = 1 - easeOutCubic(prog(t, 14.8, 15.8));
+  const lineP = easeOutCubic(prog(t, 10.1, 10.7)) * mFadeOut;
+  document.getElementById('m-line').style.opacity = lineP.toFixed(3);
+  for (let i = 0; i < 4; i++) {
+    const mp = easeOutCubic(prog(t, 10.2 + i * 0.18, 10.85 + i * 0.18)) * mFadeOut;
+    const el = document.getElementById(`m-${i}`);
+    el.style.opacity = mp.toFixed(3);
+    el.style.transform = `translateX(${((1 - mp) * -14).toFixed(2)}px)`;
+  }
+
+  // 6. 无框电影字幕
+  const capEl = document.getElementById('caption');
+  let capHtml = '';
+  let capAlpha = 0;
+  for (const c of captions) {
+    if (t >= c.t0 && t <= c.t1) {
+      const fadeIn = prog(t, c.t0, c.t0 + 0.45);
+      const fadeOut = 1 - prog(t, c.t1 - 0.42, c.t1);
+      capAlpha = Math.min(fadeIn, fadeOut);
+      capHtml = c.html;
+      break;
+    }
+  }
+  capEl.innerHTML = capHtml;
+  capEl.style.opacity = capAlpha.toFixed(3);
+  capEl.style.transform = `translateY(${((1 - capAlpha) * 7).toFixed(2)}px)`;
+
+  // 7. 开头 0.45s 渐亮 & 结尾 37.0–38.4s 柔和渐暗余韵
+  const fadeOutEnd = easeInOutCubic(prog(t, 37.0, 38.4));
+  const fadeInStart = 1 - easeOutCubic(prog(t, 0.0, 0.45));
+  document.getElementById('curtain').style.opacity = Math.max(fadeInStart, fadeOutEnd).toFixed(3);
+};
+
+window.renderFrame(840, 1152, 30);
+</script>
+</body>
+</html>

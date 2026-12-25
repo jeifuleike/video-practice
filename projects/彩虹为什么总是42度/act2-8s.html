@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1.0" />
+<title>Act 2 8s 动态小片 · 雨后微光水雾与七彩光瀑</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #060A14;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 68% 62% at 14% 16%, #242330 0%, rgba(26, 36, 58, 0.55) 38%, rgba(8, 13, 25, 0) 72%),
+      radial-gradient(ellipse 78% 76% at 62% 44%, #152542 0%, #0A1222 55%, #050811 100%);
+  }
+  .camera-layer {
+    position: absolute;
+    inset: 0;
+    transform-origin: 58% 46%;
+    will-change: transform;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to top, rgba(4, 7, 14, 0.72) 0%, rgba(4, 7, 14, 0) 22%),
+      radial-gradient(ellipse 88% 86% at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(2, 4, 10, 0.54) 100%);
+  }
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.036;
+    mix-blend-mode: overlay;
+  }
+  .caption-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 44px;
+    display: flex;
+    justify-content: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .caption-text {
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    color: #F6F2E9;
+    text-shadow:
+      0 2px 16px rgba(0, 0, 0, 0.92),
+      0 6px 32px rgba(0, 0, 0, 0.82);
+  }
+  .caption-text em {
+    font-style: normal;
+    color: #F3C677;
+    font-weight: 500;
+  }
+  .fade-curtain {
+    position: absolute;
+    inset: 0;
+    background: #050810;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="camera" class="camera-layer">
+    <canvas id="optics" width="1920" height="1080"></canvas>
+  </div>
+  <div class="vignette"></div>
+  <svg class="grain" width="1920" height="1080" aria-hidden="true">
+    <filter id="film-grain">
+      <feTurbulence id="grain-turb" type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch" seed="1" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="1920" height="1080" filter="url(#film-grain)" />
+  </svg>
+
+  <div class="caption-wrap">
+    <div id="caption" class="caption-text">当阳光穿过雨后的微光水雾，每一颗水滴都在 <em>42°</em> 上为你折回七彩。</div>
+  </div>
+  <div id="curtain" class="fade-curtain"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('optics');
+const ctx = canvas.getContext('2d');
+const W = 1920, H = 1080;
+
+const specCanvas = document.createElement('canvas');
+specCanvas.width = W;
+specCanvas.height = H;
+const sctx = specCanvas.getContext('2d');
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const prog = (t, t0, t1) => clamp01((t - t0) / Math.max(1e-6, t1 - t0));
+const easeOutCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+const easeInOutCubic = (x) => {
+  const t = clamp01(x);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+
+function traceDropletRay(cx, cy, R, b = 0.8619, n = 1.331) {
+  const ti = Math.asin(b);
+  const tr = Math.asin(b / n);
+  const p1x = cx - R * Math.cos(ti);
+  const p1y = cy - R * Math.sin(ti);
+  const dir1 = ti - tr;
+  const L = 2 * R * Math.cos(tr);
+  const p2x = p1x + L * Math.cos(dir1);
+  const p2y = p1y + L * Math.sin(dir1);
+  const dir2 = dir1 + Math.PI - 2 * tr;
+  const p3x = p2x + L * Math.cos(dir2);
+  const p3y = p2y + L * Math.sin(dir2);
+  const D = 4 * tr - 2 * ti;
+  const dir3 = Math.PI - D;
+  return { p1x, p1y, p2x, p2y, p3x, p3y, dir3, D };
+}
+
+// 预生成 110 颗阳光微尘（带轻柔飘动与呼吸相位）
+const dust = (() => {
+  let seed = 8842;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  return Array.from({ length: 110 }, () => ({
+    x: rand() * W,
+    y: rand() * H,
+    r: 1.0 + Math.pow(rand(), 2.8) * 14,
+    warm: rand() > 0.35,
+    baseA: 0.04 + rand() * 0.16,
+    phase: rand() * Math.PI * 2,
+    vx: 4 + rand() * 8,
+    vy: -2 - rand() * 5,
+  }));
+})();
+
+const bokehDrops = [
+  { x: 185,  y: 165, r: 34, blur: 7,  a: 0.36, prism: true,  vy: -3.2, phase: 0.4 },
+  { x: 350,  y: 430, r: 24, blur: 5,  a: 0.34, prism: false, vy: -2.4, phase: 1.2 },
+  { x: 265,  y: 720, r: 46, blur: 10, a: 0.28, prism: false, vy: -3.8, phase: 2.1 },
+  { x: 765,  y: 155, r: 26, blur: 6,  a: 0.34, prism: true,  vy: -2.6, phase: 2.8 },
+  { x: 1025, y: 140, r: 36, blur: 8,  a: 0.32, prism: false, vy: -3.0, phase: 3.6 },
+  { x: 1120, y: 745, r: 30, blur: 7,  a: 0.30, prism: true,  vy: -2.8, phase: 4.3 },
+  { x: 1475, y: 175, r: 22, blur: 5,  a: 0.30, prism: false, vy: -2.2, phase: 5.0 },
+  { x: 1755, y: 225, r: 48, blur: 10, a: 0.32, prism: false, vy: -3.6, phase: 0.9 },
+  { x: 1810, y: 500, r: 26, blur: 6,  a: 0.28, prism: false, vy: -2.5, phase: 1.9 },
+  { x: 1485, y: 805, r: 58, blur: 12, a: 0.28, prism: false, vy: -4.2, phase: 3.1 },
+  { x: 665,  y: 755, r: 22, blur: 5,  a: 0.28, prism: true,  vy: -2.4, phase: 4.7 },
+  { x: 1215, y: 635, r: 19, blur: 3,  a: 0.42, prism: true,  vy: -2.0, phase: 5.6 },
+];
+
+function drawVolumetricSunbeamsAndMist(t, sunAlpha) {
+  if (sunAlpha <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = sunAlpha;
+
+  const breath = 0.92 + 0.08 * Math.sin(t * 0.85);
+  const sunGlow = ctx.createRadialGradient(-60, 120, 20, 120, 220, 960);
+  sunGlow.addColorStop(0, `rgba(255, 222, 162, ${0.24 * breath})`);
+  sunGlow.addColorStop(0.32, `rgba(243, 196, 124, ${0.11 * breath})`);
+  sunGlow.addColorStop(0.68, 'rgba(120, 165, 235, 0.04)');
+  sunGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.filter = 'blur(26px)';
+  const shafts = [
+    { y0: 40,  h0: 110, y1: 165, h1: 240, a: 0.075, ph: 0.0 },
+    { y0: 190, h0: 140, y1: 340, h1: 280, a: 0.095, ph: 1.4 },
+    { y0: 370, h0: 100, y1: 520, h1: 230, a: 0.065, ph: 2.7 },
+    { y0: 510, h0: 120, y1: 680, h1: 260, a: 0.050, ph: 4.0 },
+    { y0: 100, h0: 70,  y1: 235, h1: 170, a: 0.060, ph: 5.1 },
+  ];
+  shafts.forEach((s) => {
+    const dy = Math.sin(t * 0.45 + s.ph) * 14;
+    const g = ctx.createLinearGradient(0, s.y0 + dy, 1680, s.y1 + dy);
+    g.addColorStop(0, `rgba(255, 232, 184, ${s.a * 1.25})`);
+    g.addColorStop(0.45, `rgba(248, 214, 156, ${s.a * 0.72})`);
+    g.addColorStop(0.85, `rgba(160, 198, 255, ${s.a * 0.22})`);
+    g.addColorStop(1, 'rgba(160, 198, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-40, s.y0 + dy);
+    ctx.lineTo(1750, s.y1 + dy);
+    ctx.lineTo(1750, s.y1 + s.h1 + dy);
+    ctx.lineTo(-40, s.y0 + s.h0 + dy);
+    ctx.closePath();
+    ctx.fill();
+  });
+  ctx.restore();
+
+  const mists = [
+    { x: 640 + t * 8,  y: 780, r: 520, col: 'rgba(118, 172, 245, 0.075)' },
+    { x: 1180 - t * 6, y: 740, r: 560, col: 'rgba(175, 145, 235, 0.055)' },
+    { x: 340 + t * 5,  y: 520, r: 440, col: 'rgba(243, 198, 128, 0.060)' },
+    { x: 1520 - t * 5, y: 380, r: 480, col: 'rgba(98, 154, 235, 0.065)' },
+  ];
+  mists.forEach((m) => {
+    const mg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r);
+    mg.addColorStop(0, m.col);
+    mg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawStarGlint(x, y, radius, alpha, warm = true) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  const g = ctx.createRadialGradient(x, y, 0, x, y, radius * 0.68);
+  g.addColorStop(0, `rgba(255, 253, 246, ${alpha})`);
+  g.addColorStop(0.32, warm ? `rgba(255, 218, 148, ${alpha * 0.45})` : `rgba(180, 224, 255, ${alpha * 0.45})`);
+  g.addColorStop(1, 'rgba(255, 218, 148, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, radius * 0.68, 0, Math.PI * 2);
+  ctx.fill();
+
+  const drawSpike = (len, w, ang, a) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    const sg = ctx.createLinearGradient(-len, 0, len, 0);
+    sg.addColorStop(0, 'rgba(255, 248, 230, 0)');
+    sg.addColorStop(0.5, `rgba(255, 252, 242, ${a})`);
+    sg.addColorStop(1, 'rgba(255, 248, 230, 0)');
+    ctx.strokeStyle = sg;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(-len, 0);
+    ctx.lineTo(len, 0);
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawSpike(radius, 1.4, 0, alpha * 0.78);
+  drawSpike(radius * 0.85, 1.2, Math.PI / 2, alpha * 0.68);
+  drawSpike(radius * 0.45, 0.9, Math.PI / 4, alpha * 0.35);
+  drawSpike(radius * 0.45, 0.9, -Math.PI / 4, alpha * 0.35);
+  ctx.restore();
+}
+
+function drawRichDepthBokeh(t, fieldAlpha) {
+  if (fieldAlpha <= 0) return;
+
+  bokehDrops.forEach((d) => {
+    const dy = d.y + d.vy * t + Math.sin(t * 0.9 + d.phase) * 4;
+    const dx = d.x + Math.cos(t * 0.6 + d.phase) * 3;
+    ctx.save();
+    ctx.globalAlpha = fieldAlpha;
+    ctx.filter = `blur(${d.blur}px)`;
+    const g = ctx.createRadialGradient(dx - d.r * 0.32, dy - d.r * 0.32, 2, dx, dy, d.r);
+    g.addColorStop(0, `rgba(235, 246, 255, ${d.a})`);
+    g.addColorStop(0.52, `rgba(62, 104, 172, ${d.a * 0.48})`);
+    g.addColorStop(0.86, `rgba(248, 206, 134, ${d.a * 0.72})`);
+    g.addColorStop(1, 'rgba(248, 206, 134, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(dx, dy, d.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (d.prism) {
+      const pGrow = easeOutCubic(prog(t, 2.2, 4.4));
+      if (pGrow > 0) {
+        ctx.save();
+        ctx.globalAlpha = fieldAlpha * pGrow;
+        ctx.globalCompositeOperation = 'screen';
+        const len = (180 + d.r * 4) * pGrow;
+        const dir = Math.PI - (42.37 * Math.PI) / 180;
+        const ex = dx + len * Math.cos(dir);
+        const ey = dy + len * Math.sin(dir);
+        const pg = ctx.createLinearGradient(dx, dy, ex, ey);
+        pg.addColorStop(0, 'rgba(255, 180, 120, 0.22)');
+        pg.addColorStop(0.45, 'rgba(110, 210, 255, 0.12)');
+        pg.addColorStop(1, 'rgba(160, 110, 255, 0)');
+        ctx.strokeStyle = pg;
+        ctx.lineWidth = d.r * 0.45;
+        ctx.filter = 'blur(8px)';
+        ctx.beginPath();
+        ctx.moveTo(dx, dy + d.r * 0.7);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  });
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  dust.forEach((p) => {
+    const x = (p.x + p.vx * t + W) % W;
+    const y = (p.y + p.vy * t + H) % H;
+    const twinkle = 0.62 + 0.38 * Math.sin(t * 1.8 + p.phase);
+    const a = p.baseA * twinkle * fieldAlpha;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, p.r);
+    g.addColorStop(0, p.warm ? `rgba(255, 224, 162, ${a})` : `rgba(182, 220, 255, ${a})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawHeroJewelDroplet(cfg, t) {
+  const { cx, cy, R, blur, intensity, ribbonLen, fanDeg, inLen, glint, appearP, ribbonP, phase = 0 } = cfg;
+  if (appearP <= 0.005) return;
+
+  const floatY = Math.sin(t * 0.95 + phase) * 5.5;
+  const curY = cy + floatY;
+  const ray = traceDropletRay(cx, curY, R, 0.8619, 1.331);
+
+  ctx.save();
+  ctx.globalAlpha = appearP;
+  if (blur > 0) ctx.filter = `blur(${blur}px)`;
+
+  // A. 仅保留单条柔和主入射阳光细丝（去掉多余的静态多排轨道线）
+  const inP = easeOutCubic(clamp01(appearP * 1.2));
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const sx = ray.p1x - inLen * inP;
+  const gIn = ctx.createLinearGradient(sx, ray.p1y, ray.p1x, ray.p1y);
+  gIn.addColorStop(0, 'rgba(255, 242, 215, 0)');
+  gIn.addColorStop(0.5, `rgba(255, 242, 215, ${0.24 * intensity})`);
+  gIn.addColorStop(1, `rgba(255, 250, 236, ${0.68 * intensity})`);
+  ctx.strokeStyle = gIn;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(sx, ray.p1y);
+  ctx.lineTo(ray.p1x, ray.p1y);
+  ctx.stroke();
+  ctx.restore();
+
+  // B. 水滴外围柔光晕 + 深海晶莹玻璃球体
+  const aura = ctx.createRadialGradient(cx, curY, R * 0.8, cx, curY, R * 1.5);
+  aura.addColorStop(0, `rgba(128, 188, 255, ${0.20 * intensity})`);
+  aura.addColorStop(0.42, `rgba(248, 206, 132, ${0.09 * intensity})`);
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(cx, curY, R * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const body = ctx.createRadialGradient(cx - R * 0.34, curY - R * 0.36, R * 0.05, cx + R * 0.14, curY + R * 0.16, R * 1.06);
+  body.addColorStop(0, 'rgba(218, 238, 255, 0.28)');
+  body.addColorStop(0.30, 'rgba(48, 86, 148, 0.28)');
+  body.addColorStop(0.66, 'rgba(10, 22, 46, 0.56)');
+  body.addColorStop(0.90, 'rgba(84, 136, 206, 0.32)');
+  body.addColorStop(1, 'rgba(255, 216, 148, 0.48)');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.arc(cx, curY, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 球体内壁微弱虹彩焦散回光 + 内部光路
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.beginPath();
+  ctx.arc(cx, curY, R - 4, 0, Math.PI * 2);
+  ctx.clip();
+  const innerCaustic = ctx.createRadialGradient(ray.p2x, ray.p2y, 4, ray.p2x, ray.p2y, R * 0.88);
+  innerCaustic.addColorStop(0, `rgba(255, 232, 180, ${0.42 * intensity})`);
+  innerCaustic.addColorStop(0.32, `rgba(255, 168, 120, ${0.18 * intensity})`);
+  innerCaustic.addColorStop(0.65, `rgba(100, 195, 255, ${0.12 * intensity})`);
+  innerCaustic.addColorStop(1, 'rgba(100, 195, 255, 0)');
+  ctx.fillStyle = innerCaustic;
+  ctx.fillRect(cx - R, curY - R, R * 2, R * 2);
+
+  ctx.beginPath();
+  ctx.moveTo(ray.p1x, ray.p1y);
+  ctx.lineTo(ray.p2x, ray.p2y);
+  ctx.lineTo(ray.p3x, ray.p3y);
+  ctx.strokeStyle = `rgba(255, 232, 184, ${0.58 * intensity})`;
+  ctx.lineWidth = Math.max(1.1, R * 0.011);
+  ctx.stroke();
+  ctx.restore();
+
+  // C. 丝绒七彩光瀑沿 42.37° 顺滑扫出！
+  const curLen = ribbonLen * ribbonP;
+  if (curLen > 12) {
+    const shimmer = 0.94 + 0.06 * Math.sin(t * 2.1 + phase);
+    const dirRed = ray.dir3;
+    const fanRad = (fanDeg * Math.PI) / 180;
+    const dirViolet = dirRed - fanRad;
+    const dirMid = dirRed - fanRad * 0.5;
+    const sampleDist = Math.min(460, Math.max(80, curLen * 0.45));
+    const pRedX = ray.p3x + sampleDist * Math.cos(dirRed);
+    const pRedY = ray.p3y + sampleDist * Math.sin(dirRed);
+    const pVioX = ray.p3x + sampleDist * Math.cos(dirViolet);
+    const pVioY = ray.p3y + sampleDist * Math.sin(dirViolet);
+
+    sctx.clearRect(0, 0, W, H);
+    const specGrad = sctx.createLinearGradient(pRedX, pRedY, pVioX, pVioY);
+    specGrad.addColorStop(0.00, 'rgba(255, 72, 68, 0)');
+    specGrad.addColorStop(0.10, `rgba(255, 84, 72, ${0.84 * intensity * shimmer})`);
+    specGrad.addColorStop(0.26, `rgba(255, 166, 66, ${0.76 * intensity * shimmer})`);
+    specGrad.addColorStop(0.42, `rgba(255, 224, 96, ${0.72 * intensity * shimmer})`);
+    specGrad.addColorStop(0.58, `rgba(68, 228, 164, ${0.68 * intensity * shimmer})`);
+    specGrad.addColorStop(0.74, `rgba(58, 198, 252, ${0.68 * intensity * shimmer})`);
+    specGrad.addColorStop(0.88, `rgba(102, 132, 255, ${0.66 * intensity * shimmer})`);
+    specGrad.addColorStop(0.96, `rgba(168, 96, 255, ${0.60 * intensity * shimmer})`);
+    specGrad.addColorStop(1.00, 'rgba(168, 96, 255, 0)');
+
+    const eRedX = ray.p3x + curLen * Math.cos(dirRed + 0.012);
+    const eRedY = ray.p3y + curLen * Math.sin(dirRed + 0.012);
+    const eVioX = ray.p3x + curLen * Math.cos(dirViolet - 0.016);
+    const eVioY = ray.p3y + curLen * Math.sin(dirViolet - 0.016);
+
+    sctx.save();
+    sctx.filter = `blur(${10 + blur * 2}px)`;
+    sctx.fillStyle = specGrad;
+    sctx.beginPath();
+    sctx.moveTo(ray.p3x, ray.p3y);
+    sctx.lineTo(eRedX, eRedY);
+    sctx.lineTo(eVioX, eVioY);
+    sctx.closePath();
+    sctx.fill();
+    sctx.restore();
+
+    sctx.save();
+    sctx.globalCompositeOperation = 'destination-in';
+    const fadeEx = ray.p3x + curLen * 0.94 * Math.cos(dirMid);
+    const fadeEy = ray.p3y + curLen * 0.94 * Math.sin(dirMid);
+    const fadeGrad = sctx.createLinearGradient(ray.p3x, ray.p3y, fadeEx, fadeEy);
+    fadeGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.96)');
+    fadeGrad.addColorStop(0.40, 'rgba(255, 255, 255, 0.78)');
+    fadeGrad.addColorStop(0.80, 'rgba(255, 255, 255, 0.32)');
+    fadeGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+    sctx.fillStyle = fadeGrad;
+    sctx.fillRect(0, 0, W, H);
+    sctx.restore();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(specCanvas, 0, 0);
+    ctx.restore();
+  }
+
+  // D. 表层菲涅尔高光与水晶暖金边
+  const fresnel = ctx.createRadialGradient(cx, curY, R * 0.76, cx, curY, R);
+  fresnel.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  fresnel.addColorStop(0.72, 'rgba(148, 202, 255, 0.10)');
+  fresnel.addColorStop(0.95, 'rgba(252, 226, 178, 0.38)');
+  fresnel.addColorStop(1, 'rgba(255, 252, 242, 0.62)');
+  ctx.fillStyle = fresnel;
+  ctx.beginPath();
+  ctx.arc(cx, curY, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.filter = `blur(${Math.max(2, blur + 2.5)}px)`;
+  ctx.beginPath();
+  ctx.ellipse(cx - R * 0.43, curY - R * 0.43, R * 0.25, R * 0.11, -Math.PI * 0.25, 0, Math.PI * 2);
+  const spec = ctx.createRadialGradient(cx - R * 0.45, curY - R * 0.45, 2, cx - R * 0.43, curY - R * 0.43, R * 0.25);
+  spec.addColorStop(0, 'rgba(255, 253, 246, 0.56)');
+  spec.addColorStop(0.55, 'rgba(210, 232, 255, 0.16)');
+  spec.addColorStop(1, 'rgba(210, 232, 255, 0)');
+  ctx.fillStyle = spec;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(cx, curY, R, 0, Math.PI * 2);
+  const rim = ctx.createLinearGradient(cx - R, curY - R, cx + R, curY + R);
+  rim.addColorStop(0, 'rgba(255, 246, 224, 0.72)');
+  rim.addColorStop(0.45, 'rgba(155, 205, 255, 0.26)');
+  rim.addColorStop(1, 'rgba(248, 204, 128, 0.58)');
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = Math.max(1.2, R * 0.01);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // E. 光学十字星芒微微呼吸闪烁
+  if (glint) {
+    const twinkle = (0.78 + 0.22 * Math.sin(t * 2.8 + phase)) * appearP;
+    drawStarGlint(ray.p1x, ray.p1y, R * 0.26, 0.85 * intensity * twinkle, true);
+    drawStarGlint(ray.p2x, ray.p2y, R * 0.34, 0.92 * intensity * twinkle, true);
+    drawStarGlint(ray.p3x, ray.p3y, R * 0.22, 0.75 * intensity * twinkle * ribbonP, false);
+  }
+}
+
+window.renderFrame = function (frame, totalFrames = 240, fps = 30) {
+  const t = frame / fps;
+  ctx.clearRect(0, 0, W, H);
+
+  // 1. 缓慢微距呼吸推镜（0-2.4s 从拉远过渡稳住 -> 2.4-8.0s 缓慢呼吸微推）
+  const camScale = t < 2.2
+    ? 1.04 - 0.04 * easeInOutCubic(prog(t, 0.0, 2.2))
+    : 1.0 + 0.036 * easeInOutCubic(prog(t, 2.2, 8.0));
+  document.getElementById('camera').style.transform = `scale(${camScale.toFixed(5)})`;
+
+  // 2. 8fps 动态胶片颗粒
+  const grainSeed = (Math.floor(frame / 4) % 97) + 1;
+  document.getElementById('grain-turb').setAttribute('seed', String(grainSeed));
+
+  // 3. 破云暖金丁达尔光与景深水珠群缓缓苏醒
+  const sunIn = easeInOutCubic(prog(t, 0.3, 2.4));
+  const fieldIn = easeOutCubic(prog(t, 0.6, 2.6));
+  drawVolumetricSunbeamsAndMist(t, sunIn);
+  drawRichDepthBokeh(t, fieldIn);
+
+  // 4. 远景与中景 3 颗宝石水滴错峰浮现，并依次顺滑洒出 42° 丝绒光瀑！
+  drawHeroJewelDroplet({
+    cx: 1625, cy: 555, R: 94, blur: 3.4, intensity: 0.54, ribbonLen: 860, fanDeg: 11.5, inLen: 460,
+    glint: false, phase: 2.4,
+    appearP: easeOutCubic(prog(t, 2.6, 4.0)),
+    ribbonP: easeOutCubic(prog(t, 3.2, 5.2)),
+  }, t);
+
+  drawHeroJewelDroplet({
+    cx: 560, cy: 255, R: 84, blur: 1.8, intensity: 0.68, ribbonLen: 960, fanDeg: 11.6, inLen: 520,
+    glint: true, phase: 1.1,
+    appearP: easeOutCubic(prog(t, 2.0, 3.4)),
+    ribbonP: easeOutCubic(prog(t, 2.6, 4.6)),
+  }, t);
+
+  drawHeroJewelDroplet({
+    cx: 885, cy: 525, R: 128, blur: 0.6, intensity: 0.88, ribbonLen: 1120, fanDeg: 12.0, inLen: 720,
+    glint: true, phase: 3.7,
+    appearP: easeOutCubic(prog(t, 1.35, 2.75)),
+    ribbonP: easeOutCubic(prog(t, 2.05, 4.15)),
+  }, t);
+
+  // 5. 主焦点大水滴：从 Act 1 末帧位置 (1155, 425, R=272) 平滑拉远落位到 Act 2 主焦位 (1310, 355, R=174)！
+  const pullP = easeInOutCubic(prog(t, 0.0, 2.1));
+  const heroX = 1155 + (1310 - 1155) * pullP;
+  const heroY = 425 + (355 - 425) * pullP;
+  const heroR = 272 + (174 - 272) * pullP;
+  drawHeroJewelDroplet({
+    cx: heroX, cy: heroY, R: heroR, blur: 0, intensity: 1.0, ribbonLen: 1320, fanDeg: 12.2, inLen: 920,
+    glint: true, phase: 0.0,
+    appearP: 1.0,
+    ribbonP: 1.0,
+  }, t);
+
+  // 6. 无框电影字幕柔和浮现
+  const capIn = prog(t, 1.2, 1.85);
+  const capOut = 1 - prog(t, 7.1, 7.75);
+  const capA = Math.min(capIn, capOut);
+  const capEl = document.getElementById('caption');
+  capEl.style.opacity = capA.toFixed(3);
+  capEl.style.transform = `translateY(${((1 - capA) * 7).toFixed(2)}px)`;
+
+  // 7. 独立小片首尾轻柔呼吸过渡
+  const fIn = 1 - easeOutCubic(prog(t, 0.0, 0.3));
+  const fOut = easeInOutCubic(prog(t, 7.45, 8.0));
+  document.getElementById('curtain').style.opacity = Math.max(fIn, fOut).toFixed(3);
+};
+
+window.renderFrame(165, 240, 30);
+</script>
+</body>
+</html>

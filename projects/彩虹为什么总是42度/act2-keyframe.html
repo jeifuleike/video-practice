@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1.0" />
+<title>Act 2 v2 · 雨后破云丁达尔光与微距水滴光瀑</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #060A14;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 68% 62% at 14% 16%, #242330 0%, rgba(26, 36, 58, 0.55) 38%, rgba(8, 13, 25, 0) 72%),
+      radial-gradient(ellipse 78% 76% at 62% 44%, #152542 0%, #0A1222 55%, #050811 100%);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to top, rgba(4, 7, 14, 0.72) 0%, rgba(4, 7, 14, 0) 22%),
+      radial-gradient(ellipse 88% 86% at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(2, 4, 10, 0.54) 100%);
+  }
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.036;
+    mix-blend-mode: overlay;
+  }
+  .caption-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 44px;
+    display: flex;
+    justify-content: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .caption-text {
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    color: #F6F2E9;
+    text-shadow:
+      0 2px 16px rgba(0, 0, 0, 0.92),
+      0 6px 32px rgba(0, 0, 0, 0.82);
+  }
+  .caption-text em {
+    font-style: normal;
+    color: #F3C677;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="optics" width="1920" height="1080"></canvas>
+  <div class="vignette"></div>
+  <svg class="grain" width="1920" height="1080" aria-hidden="true">
+    <filter id="film-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch" seed="41" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="1920" height="1080" filter="url(#film-grain)" />
+  </svg>
+
+  <div class="caption-wrap">
+    <div class="caption-text">当阳光穿过雨后的微光水雾，每一颗水滴都在 <em>42°</em> 上为你折回七彩。</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('optics');
+const ctx = canvas.getContext('2d');
+const W = 1920, H = 1080;
+
+const specCanvas = document.createElement('canvas');
+specCanvas.width = W;
+specCanvas.height = H;
+const sctx = specCanvas.getContext('2d');
+
+function traceDropletRay(cx, cy, R, b = 0.8619, n = 1.331) {
+  const ti = Math.asin(b);
+  const tr = Math.asin(b / n);
+  const p1x = cx - R * Math.cos(ti);
+  const p1y = cy - R * Math.sin(ti);
+  const dir1 = ti - tr;
+  const L = 2 * R * Math.cos(tr);
+  const p2x = p1x + L * Math.cos(dir1);
+  const p2y = p1y + L * Math.sin(dir1);
+  const dir2 = dir1 + Math.PI - 2 * tr;
+  const p3x = p2x + L * Math.cos(dir2);
+  const p3y = p2y + L * Math.sin(dir2);
+  const D = 4 * tr - 2 * ti;
+  const dir3 = Math.PI - D;
+  return { p1x, p1y, p2x, p2y, p3x, p3y, dir3, D };
+}
+
+// 1. 雨后破云暖金丁达尔体积光 + 柔和薄雾空气层
+function drawVolumetricSunbeamsAndMist() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  // 左上暖金破云柔光太阳源
+  const sunGlow = ctx.createRadialGradient(-60, 120, 20, 120, 220, 960);
+  sunGlow.addColorStop(0, 'rgba(255, 222, 162, 0.24)');
+  sunGlow.addColorStop(0.32, 'rgba(243, 196, 124, 0.11)');
+  sunGlow.addColorStop(0.68, 'rgba(120, 165, 235, 0.04)');
+  sunGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, W, H);
+
+  // 5 道极柔和的水平偏斜丁达尔体积光柱（真实阳光穿透雨后水雾）
+  ctx.save();
+  ctx.filter = 'blur(26px)';
+  const shafts = [
+    { y0: 40,  h0: 110, y1: 165, h1: 240, a: 0.075 },
+    { y0: 190, h0: 140, y1: 340, h1: 280, a: 0.095 },
+    { y0: 370, h0: 100, y1: 520, h1: 230, a: 0.065 },
+    { y0: 510, h0: 120, y1: 680, h1: 260, a: 0.050 },
+    { y0: 100, h0: 70,  y1: 235, h1: 170, a: 0.060 },
+  ];
+  shafts.forEach((s) => {
+    const g = ctx.createLinearGradient(0, s.y0, 1680, s.y1);
+    g.addColorStop(0, `rgba(255, 232, 184, ${s.a * 1.25})`);
+    g.addColorStop(0.45, `rgba(248, 214, 156, ${s.a * 0.72})`);
+    g.addColorStop(0.85, `rgba(160, 198, 255, ${s.a * 0.22})`);
+    g.addColorStop(1, 'rgba(160, 198, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-40, s.y0);
+    ctx.lineTo(1750, s.y1);
+    ctx.lineTo(1750, s.y1 + s.h1);
+    ctx.lineTo(-40, s.y0 + s.h0);
+    ctx.closePath();
+    ctx.fill();
+  });
+  ctx.restore();
+
+  // 中下区域柔和冷暖薄雾云团（接住七彩光瀑的色彩，让画面有空气呼吸感）
+  const mists = [
+    { x: 640,  y: 780, r: 520, col: 'rgba(118, 172, 245, 0.075)' },
+    { x: 1180, y: 740, r: 560, col: 'rgba(175, 145, 235, 0.055)' },
+    { x: 340,  y: 520, r: 440, col: 'rgba(243, 198, 128, 0.060)' },
+    { x: 1520, y: 380, r: 480, col: 'rgba(98, 154, 235, 0.065)' },
+  ];
+  mists.forEach((m) => {
+    const mg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r);
+    mg.addColorStop(0, m.col);
+    mg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+// 2. 极克制的光学十字星芒（宝石水滴的折射高光点，瞬间提升华丽质感！）
+function drawStarGlint(x, y, radius, alpha, warm = true) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  // 柔和核心光晕
+  const g = ctx.createRadialGradient(x, y, 0, x, y, radius * 0.68);
+  g.addColorStop(0, `rgba(255, 253, 246, ${alpha})`);
+  g.addColorStop(0.32, warm ? `rgba(255, 218, 148, ${alpha * 0.45})` : `rgba(180, 224, 255, ${alpha * 0.45})`);
+  g.addColorStop(1, 'rgba(255, 218, 148, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, radius * 0.68, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 极细十字星芒（水平+垂直+微弱 45° 斜芒）
+  const drawSpike = (len, w, ang, a) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    const sg = ctx.createLinearGradient(-len, 0, len, 0);
+    sg.addColorStop(0, 'rgba(255, 248, 230, 0)');
+    sg.addColorStop(0.5, `rgba(255, 252, 242, ${a})`);
+    sg.addColorStop(1, 'rgba(255, 248, 230, 0)');
+    ctx.strokeStyle = sg;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(-len, 0);
+    ctx.lineTo(len, 0);
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawSpike(radius, 1.4, 0, alpha * 0.78);
+  drawSpike(radius * 0.85, 1.2, Math.PI / 2, alpha * 0.68);
+  drawSpike(radius * 0.45, 0.9, Math.PI / 4, alpha * 0.35);
+  drawSpike(radius * 0.45, 0.9, -Math.PI / 4, alpha * 0.35);
+  ctx.restore();
+}
+
+// 3. 14 颗不同远近焦段的微距散景水珠 + 金色浮尘微光（告别空旷孤单感）
+function drawRichDepthBokeh() {
+  const drops = [
+    { x: 185,  y: 165, r: 34, blur: 7,  a: 0.36, prism: true },
+    { x: 350,  y: 430, r: 24, blur: 5,  a: 0.34, prism: false },
+    { x: 265,  y: 720, r: 46, blur: 10, a: 0.28, prism: false },
+    { x: 765,  y: 155, r: 26, blur: 6,  a: 0.34, prism: true },
+    { x: 1025, y: 140, r: 36, blur: 8,  a: 0.32, prism: false },
+    { x: 1120, y: 745, r: 30, blur: 7,  a: 0.30, prism: true },
+    { x: 1475, y: 175, r: 22, blur: 5,  a: 0.30, prism: false },
+    { x: 1755, y: 225, r: 48, blur: 10, a: 0.32, prism: false },
+    { x: 1810, y: 500, r: 26, blur: 6,  a: 0.28, prism: false },
+    { x: 1485, y: 805, r: 58, blur: 12, a: 0.28, prism: false },
+    { x: 665,  y: 755, r: 22, blur: 5,  a: 0.28, prism: true },
+    { x: 1215, y: 635, r: 19, blur: 3,  a: 0.42, prism: true },
+  ];
+
+  drops.forEach((d) => {
+    ctx.save();
+    ctx.filter = `blur(${d.blur}px)`;
+    const g = ctx.createRadialGradient(d.x - d.r * 0.32, d.y - d.r * 0.32, 2, d.x, d.y, d.r);
+    g.addColorStop(0, `rgba(235, 246, 255, ${d.a})`);
+    g.addColorStop(0.52, `rgba(62, 104, 172, ${d.a * 0.48})`);
+    g.addColorStop(0.86, `rgba(248, 206, 134, ${d.a * 0.72})`);
+    g.addColorStop(1, 'rgba(248, 206, 134, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 部分中景小水珠自带一缕极轻的迷你 42° 虹彩微芒
+    if (d.prism) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const len = 180 + d.r * 4;
+      const dir = Math.PI - (42.37 * Math.PI) / 180;
+      const ex = d.x + len * Math.cos(dir);
+      const ey = d.y + len * Math.sin(dir);
+      const pg = ctx.createLinearGradient(d.x, d.y, ex, ey);
+      pg.addColorStop(0, 'rgba(255, 180, 120, 0.22)');
+      pg.addColorStop(0.45, 'rgba(110, 210, 255, 0.12)');
+      pg.addColorStop(1, 'rgba(160, 110, 255, 0)');
+      ctx.strokeStyle = pg;
+      ctx.lineWidth = d.r * 0.45;
+      ctx.filter = 'blur(8px)';
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y + d.r * 0.7);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  // 110 颗细腻阳光微尘（在丁达尔光束中轻轻闪烁）
+  let seed = 8842;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 110; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const r = 1.0 + Math.pow(rand(), 2.8) * 14;
+    const warm = rand() > 0.35;
+    const a = r > 6 ? 0.035 + rand() * 0.045 : 0.09 + rand() * 0.18;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, warm ? `rgba(255, 224, 162, ${a})` : `rgba(182, 220, 255, ${a})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 4. 绘制单颗“宝石级微距水滴 + 内部虹彩回光 + 丝绒七彩光瀑 + 十字星芒”
+function drawHeroJewelDroplet(cfg) {
+  const { cx, cy, R, blur, intensity, ribbonLen, fanDeg, inLen, glint } = cfg;
+  const ray = traceDropletRay(cx, cy, R, 0.8619, 1.331);
+
+  ctx.save();
+  if (blur > 0) ctx.filter = `blur(${blur}px)`;
+
+  // A. 柔和平行阳光细束（与左上丁达尔光浑然一体）
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  [0.64, 0.76, 0.8619, 0.93].forEach((b, idx) => {
+    const rSub = traceDropletRay(cx, cy, R, b, 1.331);
+    const sx = rSub.p1x - inLen;
+    const isMain = idx === 2;
+    const gIn = ctx.createLinearGradient(sx, rSub.p1y, rSub.p1x, rSub.p1y);
+    gIn.addColorStop(0, 'rgba(255, 242, 215, 0)');
+    gIn.addColorStop(0.5, `rgba(255, 242, 215, ${(isMain ? 0.28 : 0.09) * intensity})`);
+    gIn.addColorStop(1, `rgba(255, 250, 236, ${(isMain ? 0.78 : 0.22) * intensity})`);
+    ctx.strokeStyle = gIn;
+    ctx.lineWidth = isMain ? 2.0 : 1.05;
+    ctx.beginPath();
+    ctx.moveTo(sx, rSub.p1y);
+    ctx.lineTo(rSub.p1x, rSub.p1y);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // B. 水滴外围暖金冷蓝双层柔光晕
+  const aura = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 1.5);
+  aura.addColorStop(0, `rgba(128, 188, 255, ${0.20 * intensity})`);
+  aura.addColorStop(0.42, `rgba(248, 206, 132, ${0.09 * intensity})`);
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 水滴深海晶莹玻璃球体
+  const body = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.36, R * 0.05, cx + R * 0.14, cy + R * 0.16, R * 1.06);
+  body.addColorStop(0, 'rgba(218, 238, 255, 0.28)');
+  body.addColorStop(0.30, 'rgba(48, 86, 148, 0.28)');
+  body.addColorStop(0.66, 'rgba(10, 22, 46, 0.56)');
+  body.addColorStop(0.90, 'rgba(84, 136, 206, 0.32)');
+  body.addColorStop(1, 'rgba(255, 216, 148, 0.48)');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 球体内壁微弱虹彩焦散回光（让水滴像折射阳光的宝石而不是纯蓝球）
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 4, 0, Math.PI * 2);
+  ctx.clip();
+  const innerCaustic = ctx.createRadialGradient(ray.p2x, ray.p2y, 4, ray.p2x, ray.p2y, R * 0.88);
+  innerCaustic.addColorStop(0, `rgba(255, 232, 180, ${0.42 * intensity})`);
+  innerCaustic.addColorStop(0.32, `rgba(255, 168, 120, ${0.18 * intensity})`);
+  innerCaustic.addColorStop(0.65, `rgba(100, 195, 255, ${0.12 * intensity})`);
+  innerCaustic.addColorStop(1, 'rgba(100, 195, 255, 0)');
+  ctx.fillStyle = innerCaustic;
+  ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+  // 球内丝绸折射-反射光路
+  ctx.beginPath();
+  ctx.moveTo(ray.p1x, ray.p1y);
+  ctx.lineTo(ray.p2x, ray.p2y);
+  ctx.lineTo(ray.p3x, ray.p3y);
+  ctx.strokeStyle = `rgba(255, 232, 184, ${0.58 * intensity})`;
+  ctx.lineWidth = Math.max(1.1, R * 0.011);
+  ctx.stroke();
+  ctx.restore();
+
+  // C. 丝绒七彩光瀑（更饱满丝滑，照亮雨后水雾）
+  const dirRed = ray.dir3;
+  const fanRad = (fanDeg * Math.PI) / 180;
+  const dirViolet = dirRed - fanRad;
+  const dirMid = dirRed - fanRad * 0.5;
+  const sampleDist = Math.min(460, ribbonLen * 0.45);
+  const pRedX = ray.p3x + sampleDist * Math.cos(dirRed);
+  const pRedY = ray.p3y + sampleDist * Math.sin(dirRed);
+  const pVioX = ray.p3x + sampleDist * Math.cos(dirViolet);
+  const pVioY = ray.p3y + sampleDist * Math.sin(dirViolet);
+
+  sctx.clearRect(0, 0, W, H);
+  const specGrad = sctx.createLinearGradient(pRedX, pRedY, pVioX, pVioY);
+  specGrad.addColorStop(0.00, 'rgba(255, 72, 68, 0)');
+  specGrad.addColorStop(0.10, `rgba(255, 84, 72, ${0.84 * intensity})`);
+  specGrad.addColorStop(0.26, `rgba(255, 166, 66, ${0.76 * intensity})`);
+  specGrad.addColorStop(0.42, `rgba(255, 224, 96, ${0.72 * intensity})`);
+  specGrad.addColorStop(0.58, `rgba(68, 228, 164, ${0.68 * intensity})`);
+  specGrad.addColorStop(0.74, `rgba(58, 198, 252, ${0.68 * intensity})`);
+  specGrad.addColorStop(0.88, `rgba(102, 132, 255, ${0.66 * intensity})`);
+  specGrad.addColorStop(0.96, `rgba(168, 96, 255, ${0.60 * intensity})`);
+  specGrad.addColorStop(1.00, 'rgba(168, 96, 255, 0)');
+
+  const eRedX = ray.p3x + ribbonLen * Math.cos(dirRed + 0.012);
+  const eRedY = ray.p3y + ribbonLen * Math.sin(dirRed + 0.012);
+  const eVioX = ray.p3x + ribbonLen * Math.cos(dirViolet - 0.016);
+  const eVioY = ray.p3y + ribbonLen * Math.sin(dirViolet - 0.016);
+
+  sctx.save();
+  sctx.filter = `blur(${10 + blur * 2}px)`;
+  sctx.fillStyle = specGrad;
+  sctx.beginPath();
+  sctx.moveTo(ray.p3x, ray.p3y);
+  sctx.lineTo(eRedX, eRedY);
+  sctx.lineTo(eVioX, eVioY);
+  sctx.closePath();
+  sctx.fill();
+  sctx.restore();
+
+  sctx.save();
+  sctx.globalCompositeOperation = 'destination-in';
+  const fadeEx = ray.p3x + ribbonLen * 0.94 * Math.cos(dirMid);
+  const fadeEy = ray.p3y + ribbonLen * 0.94 * Math.sin(dirMid);
+  const fadeGrad = sctx.createLinearGradient(ray.p3x, ray.p3y, fadeEx, fadeEy);
+  fadeGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.96)');
+  fadeGrad.addColorStop(0.40, 'rgba(255, 255, 255, 0.78)');
+  fadeGrad.addColorStop(0.80, 'rgba(255, 255, 255, 0.32)');
+  fadeGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+  sctx.fillStyle = fadeGrad;
+  sctx.fillRect(0, 0, W, H);
+  sctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.drawImage(specCanvas, 0, 0);
+  ctx.restore();
+
+  // D. 水滴表层菲涅尔高光月牙 + 水晶暖金边
+  const fresnel = ctx.createRadialGradient(cx, cy, R * 0.76, cx, cy, R);
+  fresnel.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  fresnel.addColorStop(0.72, 'rgba(148, 202, 255, 0.10)');
+  fresnel.addColorStop(0.95, 'rgba(252, 226, 178, 0.38)');
+  fresnel.addColorStop(1, 'rgba(255, 252, 242, 0.62)');
+  ctx.fillStyle = fresnel;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.filter = `blur(${Math.max(2, blur + 2.5)}px)`;
+  ctx.beginPath();
+  ctx.ellipse(cx - R * 0.43, cy - R * 0.43, R * 0.25, R * 0.11, -Math.PI * 0.25, 0, Math.PI * 2);
+  const spec = ctx.createRadialGradient(cx - R * 0.45, cy - R * 0.45, 2, cx - R * 0.43, cy - R * 0.43, R * 0.25);
+  spec.addColorStop(0, 'rgba(255, 253, 246, 0.56)');
+  spec.addColorStop(0.55, 'rgba(210, 232, 255, 0.16)');
+  spec.addColorStop(1, 'rgba(210, 232, 255, 0)');
+  ctx.fillStyle = spec;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  const rim = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  rim.addColorStop(0, 'rgba(255, 246, 224, 0.72)');
+  rim.addColorStop(0.45, 'rgba(155, 205, 255, 0.26)');
+  rim.addColorStop(1, 'rgba(248, 204, 128, 0.58)');
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = Math.max(1.2, R * 0.01);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // E. 在主焦水滴关键折射点叠极克制十字星芒（不受水滴 blur 影响，锐利璀璨）
+  if (glint) {
+    drawStarGlint(ray.p1x, ray.p1y, R * 0.26, 0.85 * intensity, true);
+    drawStarGlint(ray.p2x, ray.p2y, R * 0.34, 0.92 * intensity, true);
+    drawStarGlint(ray.p3x, ray.p3y, R * 0.22, 0.75 * intensity, false);
+  }
+}
+
+// 渲染管线：丁达尔体积光 + 薄雾 -> 14 颗景深散景水珠与微尘 -> 4 颗分层宝石水滴与七彩光瀑
+drawVolumetricSunbeamsAndMist();
+drawRichDepthBokeh();
+
+// 远景右侧水滴（柔焦）
+drawHeroJewelDroplet({
+  cx: 1625, cy: 555, R: 94, blur: 3.4, intensity: 0.54, ribbonLen: 860, fanDeg: 11.5, inLen: 460, glint: false,
+});
+// 左上偏远景水滴（轻柔焦）
+drawHeroJewelDroplet({
+  cx: 560, cy: 255, R: 84, blur: 1.8, intensity: 0.68, ribbonLen: 960, fanDeg: 11.6, inLen: 520, glint: true,
+});
+// 中前景左下水滴（微景深，璀璨交织）
+drawHeroJewelDroplet({
+  cx: 885, cy: 525, R: 128, blur: 0.6, intensity: 0.88, ribbonLen: 1120, fanDeg: 12.0, inLen: 720, glint: true,
+});
+// 主焦大水滴（锐利水晶宝石质感）
+drawHeroJewelDroplet({
+  cx: 1310, cy: 355, R: 174, blur: 0, intensity: 1.0, ribbonLen: 1320, fanDeg: 12.2, inLen: 920, glint: true,
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1.0" />
+<title>Act 3 关键帧 · 雨后黄昏天穹与 42° 真实彩虹</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #060B18;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to top, rgba(4, 7, 14, 0.72) 0%, rgba(4, 7, 14, 0) 18%),
+      radial-gradient(ellipse 92% 88% at 50% 46%, rgba(0, 0, 0, 0) 54%, rgba(3, 6, 13, 0.56) 100%);
+  }
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.036;
+    mix-blend-mode: overlay;
+  }
+  .caption-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 44px;
+    display: flex;
+    justify-content: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .caption-text {
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    color: #F6F2E9;
+    text-shadow:
+      0 2px 16px rgba(0, 0, 0, 0.92),
+      0 6px 32px rgba(0, 0, 0, 0.82);
+  }
+  .caption-text em {
+    font-style: normal;
+    color: #F3C677;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="sky" width="1920" height="1080"></canvas>
+  <div class="vignette"></div>
+  <svg class="grain" width="1920" height="1080" aria-hidden="true">
+    <filter id="film-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch" seed="57" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="1920" height="1080" filter="url(#film-grain)" />
+  </svg>
+
+  <div class="caption-wrap">
+    <div class="caption-text">彩虹从不在天边，它只在你与太阳的 <em>42°</em> 之间。</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d');
+const W = 1920, H = 1080;
+
+const bowCanvas = document.createElement('canvas');
+bowCanvas.width = W;
+bowCanvas.height = H;
+const bctx = bowCanvas.getContext('2d');
+
+const horizonY = 852;
+// 彩虹圆心位于地平线下方（对应傍晚太阳低仰角 ~10°，彩虹优雅高拱！）
+const cx = 960, cy = 990;
+const rVio = 625;
+const rRed = 690;
+const rSecRed = 828;
+const rSecVio = 890;
+
+// 1. 雨后破云暮色天穹（深蓝天顶 -> 暮蓝雨云 -> 远山暖琥珀霞光地平线）
+function drawAfterRainSky() {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+  skyGrad.addColorStop(0.00, '#070E1F');
+  skyGrad.addColorStop(0.32, '#0E1C36');
+  skyGrad.addColorStop(0.64, '#1B2D4E');
+  skyGrad.addColorStop(0.84, '#363C5A');
+  skyGrad.addColorStop(0.95, '#6C5460');
+  skyGrad.addColorStop(1.00, '#B87E5E');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, horizonY + 4);
+
+  // 远方破云暖金霞光（偏左侧低空余晖呼应 Act 2 的左上阳光方向）
+  const warmGlow = ctx.createRadialGradient(420, horizonY - 20, 40, 620, horizonY - 40, 1180);
+  warmGlow.addColorStop(0.00, 'rgba(255, 206, 146, 0.36)');
+  warmGlow.addColorStop(0.30, 'rgba(232, 158, 108, 0.18)');
+  warmGlow.addColorStop(0.65, 'rgba(130, 128, 178, 0.06)');
+  warmGlow.addColorStop(1.00, 'rgba(0, 0, 0, 0)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = warmGlow;
+  ctx.fillRect(0, 0, W, horizonY);
+  ctx.restore();
+}
+
+// 2. 真实光学细节：亚历山大暗带（主虹内侧微亮，主副虹之间深邃）
+function drawAlexanderBand() {
+  // 主虹内侧柔和散射提亮（所有 <42° 的水滴折光汇入内侧天空！）
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const innerBright = ctx.createRadialGradient(cx, cy, rVio * 0.25, cx, cy, rRed + 12);
+  innerBright.addColorStop(0.00, 'rgba(195, 214, 245, 0.08)');
+  innerBright.addColorStop(0.76, 'rgba(215, 224, 248, 0.10)');
+  innerBright.addColorStop(0.94, 'rgba(235, 220, 215, 0.07)');
+  innerBright.addColorStop(1.00, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = innerBright;
+  ctx.beginPath();
+  ctx.rect(0, 0, W, horizonY);
+  ctx.fill();
+  ctx.restore();
+
+  // 主虹与副虹之间的微暗雨幕带（极克制）
+  ctx.save();
+  const darkBand = ctx.createRadialGradient(cx, cy, rRed + 4, cx, cy, rSecRed);
+  darkBand.addColorStop(0.00, 'rgba(4, 9, 20, 0)');
+  darkBand.addColorStop(0.35, 'rgba(4, 9, 20, 0.20)');
+  darkBand.addColorStop(0.75, 'rgba(4, 9, 20, 0.16)');
+  darkBand.addColorStop(1.00, 'rgba(4, 9, 20, 0)');
+  ctx.fillStyle = darkBand;
+  ctx.fillRect(0, 0, W, horizonY);
+  ctx.restore();
+}
+
+// 3. 退散中的雨后积云层（柔和体积云 + 底部暖金镶边）
+function drawRecedingClouds() {
+  const clouds = [
+    { x: 260,  y: 230, rx: 420, ry: 110, a: 0.30, rim: 0.14 },
+    { x: 640,  y: 165, rx: 460, ry: 115, a: 0.26, rim: 0.10 },
+    { x: 1320, y: 200, rx: 520, ry: 130, a: 0.34, rim: 0.12 },
+    { x: 1740, y: 310, rx: 440, ry: 120, a: 0.32, rim: 0.14 },
+    { x: 1120, y: 390, rx: 380, ry: 85,  a: 0.18, rim: 0.10 },
+    { x: 460,  y: 440, rx: 360, ry: 80,  a: 0.16, rim: 0.12 },
+    { x: 1580, y: 540, rx: 420, ry: 95,  a: 0.22, rim: 0.10 },
+  ];
+
+  clouds.forEach((c) => {
+    ctx.save();
+    ctx.filter = 'blur(34px)';
+    // 云体深暮蓝灰
+    ctx.fillStyle = `rgba(12, 22, 42, ${c.a})`;
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y, c.rx, c.ry, -0.04, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 云底暖琥珀夕阳反光
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = `rgba(248, 196, 138, ${c.rim})`;
+    ctx.beginPath();
+    ctx.ellipse(c.x - 40, c.y + c.ry * 0.45, c.rx * 0.72, c.ry * 0.35, -0.03, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // 远景极柔丁达尔破云斜光
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.filter = 'blur(24px)';
+  [
+    { x0: 120, w0: 140, x1: 680, w1: 310, a: 0.065 },
+    { x0: 360, w0: 110, x1: 980, w1: 260, a: 0.052 },
+    { x0: 640, w0: 90,  x1: 1260, w1: 220, a: 0.038 },
+  ].forEach((r) => {
+    const g = ctx.createLinearGradient(r.x0, 0, r.x1, horizonY);
+    g.addColorStop(0, `rgba(255, 226, 174, ${r.a})`);
+    g.addColorStop(0.65, `rgba(248, 206, 152, ${r.a * 0.55})`);
+    g.addColorStop(1, 'rgba(248, 206, 152, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(r.x0, 0);
+    ctx.lineTo(r.x0 + r.w0, 0);
+    ctx.lineTo(r.x1 + r.w1, horizonY);
+    ctx.lineTo(r.x1, horizonY);
+    ctx.closePath();
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+// 4. 摄影级真实通透双彩虹（极克制透明度 + 自然色彩过渡，完全告别廉价霓虹粗弧！）
+function drawPhotographicRainbows() {
+  bctx.clearRect(0, 0, W, H);
+
+  // A. 主虹（42.37° 外红 -> 40.51° 内紫，纤细通透、如真似幻）
+  const pGrad = bctx.createRadialGradient(cx, cy, rVio - 16, cx, cy, rRed + 18);
+  pGrad.addColorStop(0.00, 'rgba(154, 118, 255, 0)');
+  pGrad.addColorStop(0.16, 'rgba(154, 118, 255, 0.24)'); // 紫
+  pGrad.addColorStop(0.30, 'rgba(104, 152, 255, 0.28)'); // 蓝
+  pGrad.addColorStop(0.44, 'rgba(88, 212, 245, 0.30)');  // 青
+  pGrad.addColorStop(0.58, 'rgba(116, 232, 168, 0.32)'); // 绿
+  pGrad.addColorStop(0.72, 'rgba(255, 226, 128, 0.38)'); // 黄
+  pGrad.addColorStop(0.84, 'rgba(255, 168, 98, 0.42)');  // 橙
+  pGrad.addColorStop(0.92, 'rgba(255, 102, 92, 0.46)');  // 红（外缘最亮）
+  pGrad.addColorStop(1.00, 'rgba(255, 102, 92, 0)');
+
+  bctx.save();
+  bctx.filter = 'blur(9px)';
+  bctx.fillStyle = pGrad;
+  bctx.beginPath();
+  bctx.arc(cx, cy, rRed + 18, Math.PI, 0, false);
+  bctx.arc(cx, cy, rVio - 16, 0, Math.PI, true);
+  bctx.closePath();
+  bctx.fill();
+  bctx.restore();
+
+  // B. 极淡副虹（51° 反序：内红 -> 外紫，一眼拉满真实摄影高级感）
+  const sGrad = bctx.createRadialGradient(cx, cy, rSecRed - 14, cx, cy, rSecVio + 14);
+  sGrad.addColorStop(0.00, 'rgba(255, 116, 104, 0)');
+  sGrad.addColorStop(0.16, 'rgba(255, 122, 108, 0.11)'); // 内红
+  sGrad.addColorStop(0.36, 'rgba(255, 218, 128, 0.10)'); // 黄
+  sGrad.addColorStop(0.58, 'rgba(108, 220, 185, 0.09)'); // 绿青
+  sGrad.addColorStop(0.82, 'rgba(138, 124, 248, 0.08)'); // 外紫
+  sGrad.addColorStop(1.00, 'rgba(138, 124, 248, 0)');
+
+  bctx.save();
+  bctx.filter = 'blur(13px)';
+  bctx.fillStyle = sGrad;
+  bctx.beginPath();
+  bctx.arc(cx, cy, rSecVio + 14, Math.PI, 0, false);
+  bctx.arc(cx, cy, rSecRed - 14, 0, Math.PI, true);
+  bctx.closePath();
+  bctx.fill();
+  bctx.restore();
+
+  // C. 地平线附近柔和空气消融遮罩 + 顶部轻微云层遮挡变化（绝不像圆规画死的几何圆）
+  bctx.save();
+  bctx.globalCompositeOperation = 'destination-in';
+  const hMask = bctx.createLinearGradient(0, horizonY + 10, 0, horizonY - 260);
+  hMask.addColorStop(0.00, 'rgba(255, 255, 255, 0)');
+  hMask.addColorStop(0.35, 'rgba(255, 255, 255, 0.65)');
+  hMask.addColorStop(1.00, 'rgba(255, 255, 255, 0.96)');
+  bctx.fillStyle = hMask;
+  bctx.fillRect(0, 0, W, horizonY + 12);
+  bctx.restore();
+
+  // 叠入主天空画布
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.drawImage(bowCanvas, 0, 0);
+  ctx.restore();
+}
+
+// 5. 远山剪影群 + 静谧镜面湖泊倒影（给出真实空间尺度与浪漫电影落点！）
+function drawMountainsAndLake() {
+  // 极淡远山薄雾光晕
+  const mist = ctx.createLinearGradient(0, horizonY - 120, 0, horizonY + 12);
+  mist.addColorStop(0, 'rgba(218, 172, 146, 0)');
+  mist.addColorStop(1, 'rgba(218, 172, 146, 0.16)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, horizonY - 120, W, 132);
+
+  // 三层自然分形起伏远山剪影（多频正弦 FBM 采样，告别尖锐折线三角山）
+  function drawOrganicRidge(baseY, amp, seed, fill) {
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 8);
+    const steps = 180;
+    for (let i = 0; i <= steps; i++) {
+      const x = (i / steps) * W;
+      const nx = x * 0.0022 + seed;
+      const h =
+        Math.sin(nx * 1.0) * 0.52 +
+        Math.sin(nx * 2.3 + 1.4) * 0.28 +
+        Math.sin(nx * 5.1 + 2.7) * 0.13 +
+        Math.sin(nx * 11.7 + 0.8) * 0.05 +
+        Math.sin(nx * 23.0 + 3.1) * 0.02;
+      // 画面正中湖湾略低、左右山势略起，视觉更开阔托住彩虹
+      const valley = 0.65 + 0.35 * Math.pow((x - W * 0.5) / (W * 0.5), 2);
+      const y = baseY - (h * 0.5 + 0.5) * amp * valley;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, horizonY + 8);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  drawOrganicRidge(horizonY - 12, 92, 1.2, 'rgba(26, 36, 58, 0.72)');
+  drawOrganicRidge(horizonY - 4,  58, 4.7, 'rgba(15, 22, 38, 0.88)');
+  drawOrganicRidge(horizonY + 2,  26, 9.1, '#090F1D');
+
+  // 静谧镜面湖泊（y = horizonY .. H）
+  const lakeGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+  lakeGrad.addColorStop(0.00, '#162036');
+  lakeGrad.addColorStop(0.28, '#0D1528');
+  lakeGrad.addColorStop(1.00, '#050811');
+  ctx.fillStyle = lakeGrad;
+  ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  // 湖面上的倒置霞光与极柔和彩虹水波倒影
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, horizonY, W, H - horizonY);
+  ctx.clip();
+
+  // 霞光倒影
+  const refWarm = ctx.createRadialGradient(540, horizonY + 12, 10, 620, horizonY + 80, 760);
+  refWarm.addColorStop(0, 'rgba(232, 168, 120, 0.22)');
+  refWarm.addColorStop(0.5, 'rgba(130, 128, 178, 0.08)');
+  refWarm.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = refWarm;
+  ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  // 倒置的柔和彩虹水影（翻转 bowCanvas 并轻度柔化）
+  ctx.save();
+  ctx.translate(0, horizonY * 2);
+  ctx.scale(1, -0.45);
+  ctx.globalAlpha = 0.24;
+  ctx.filter = 'blur(8px)';
+  ctx.drawImage(bowCanvas, 0, 0);
+  ctx.restore();
+
+  // 极细湖面微光涟漪线
+  for (let i = 0; i < 24; i++) {
+    const ry = horizonY + 8 + Math.pow(i / 24, 1.5) * 195;
+    const rw = 120 + (i % 5) * 95;
+    const rx = 260 + ((i * 317) % 1300);
+    ctx.strokeStyle = `rgba(248, 214, 170, ${(0.08 - (i / 24) * 0.06).toFixed(3)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + rw, ry);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 地平线极细微光水岸线
+  const hLine = ctx.createLinearGradient(0, horizonY, W, horizonY);
+  hLine.addColorStop(0, 'rgba(248, 206, 152, 0.05)');
+  hLine.addColorStop(0.32, 'rgba(248, 206, 152, 0.32)');
+  hLine.addColorStop(0.68, 'rgba(195, 215, 245, 0.18)');
+  hLine.addColorStop(1, 'rgba(195, 215, 245, 0.04)');
+  ctx.strokeStyle = hLine;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY + 0.5);
+  ctx.lineTo(W, horizonY + 0.5);
+  ctx.stroke();
+}
+
+// 6. 极轻前景虚化水珠与星尘（承接 Act 2 微距镜头，仿佛焦点从近处水滴拉向远方天际）
+function drawForegroundBokehEcho() {
+  const fg = [
+    { x: 120,  y: 260, r: 46, blur: 14, a: 0.22 },
+    { x: 1810, y: 310, r: 54, blur: 16, a: 0.20 },
+    { x: 1680, y: 740, r: 32, blur: 12, a: 0.16 },
+    { x: 210,  y: 720, r: 28, blur: 11, a: 0.16 },
+  ];
+  fg.forEach((d) => {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.filter = `blur(${d.blur}px)`;
+    const g = ctx.createRadialGradient(d.x - d.r * 0.3, d.y - d.r * 0.3, 2, d.x, d.y, d.r);
+    g.addColorStop(0, `rgba(255, 238, 206, ${d.a})`);
+    g.addColorStop(0.6, `rgba(140, 185, 245, ${d.a * 0.38})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // 高空几颗雨后初现的极淡微星
+  let seed = 31415;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 42; i++) {
+    const x = rand() * W;
+    const y = rand() * 340;
+    const r = 0.8 + rand() * 1.4;
+    const a = (0.18 + rand() * 0.36) * (1 - y / 380);
+    ctx.fillStyle = `rgba(246, 240, 228, ${a.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 渲染管线
+drawAfterRainSky();
+drawAlexanderBand();
+drawRecedingClouds();
+drawPhotographicRainbows();
+drawMountainsAndLake();
+drawForegroundBokehEcho();
+</script>
+</body>
+</html>
